@@ -16,7 +16,7 @@
 
 需要 DSH 0.2.3-alpha.2 起的 Web profile，Node >= 22。
 
-1. 下载 Release 里的 `dsh-ppt-assistant-0.4.0.zip` 并解压，或直接 `git clone` 本仓库。
+1. 下载 [最新 Release](../../releases/latest) 里的 `dsh-ppt-assistant-0.4.0.zip` 并解压，或直接 `git clone` 本仓库。
 2. 进入 `ppt-companion/`，执行 `npm install`（安装 pptxgenjs）。
 3. DSH → **设置 → 插件管理 → 添加插件 → 本地目录**，选 `ppt-companion/`，启用。
 4. （可选）同样方式安装 `ppt-preset/`，新会话顶部就会多出「PPT 制作」预设。
@@ -44,6 +44,12 @@
 ## 细节文档
 
 插件的完整说明（四个分页、九/十问向导、记忆类型、工具、限制）在 [`ppt-companion/README.md`](ppt-companion/README.md)。
+
+## 发布与维护
+
+- 发布流程、产物、检查更新配置见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
+- 每个版本的 Release 说明模板在 `RELEASE_NOTES_v<版本>.md`。
+- 版本号改动要同步 `ppt-companion/lib/version.js` 与 `ppt-companion/package.json`。
 
 ## License
 
