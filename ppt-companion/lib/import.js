@@ -42,8 +42,8 @@ function pickSubtitle(lines, title) {
   return rest.find((line) => !/^\d{4}[.\-/年]/.test(line)) || ''
 }
 
-function toSlide(lines) {
-  const clean = lines.filter((line) => !isNoise(line))
+function toSlide(lines, chrome) {
+  const clean = lines.filter((line) => !isNoise(line) && !(chrome && chrome.has(line)))
   if (!clean.length) return { kind: 'content', title: '', bullets: [], note: '' }
   const title = pickTitle(clean)
   const bullets = clean.filter((line) => line !== title).slice(0, 12)
@@ -71,6 +71,18 @@ export async function importPptxDeck(buffer, name) {
     pages.push(textsOf(xml))
   }
 
+  // 页眉页脚：在多页里重复出现的短句，不能当标题
+  const counts = new Map()
+  for (const lines of pages) {
+    for (const line of new Set(lines)) counts.set(line, (counts.get(line) || 0) + 1)
+  }
+  const threshold = Math.max(3, Math.ceil(pages.length * 0.5))
+  const chrome = new Set(
+    [...counts.entries()]
+      .filter(([line, count]) => count >= threshold && line.length <= 48)
+      .map(([line]) => line),
+  )
+
   let template = null
   try {
     template = await parsePptxTemplate(buffer)
@@ -80,11 +92,11 @@ export async function importPptxDeck(buffer, name) {
   const theme = template ? themeFromTemplate(template) : null
 
   // 第一页拿来做封面标题；若只有一页就当作正文
-  const coverLines = (pages[0] || []).filter((line) => !isNoise(line))
+  const coverLines = (pages[0] || []).filter((line) => !isNoise(line) && !chrome.has(line))
   const title = pickTitle(coverLines) || String(name || '我的作品').replace(/\.pptx$/i, '')
   const subtitle = pickSubtitle(coverLines, title)
   const rest = pages.length > 1 ? pages.slice(1) : [coverLines.slice(1)]
-  const slides = rest.map(toSlide).filter((slide) => slide.title || slide.bullets.length)
+  const slides = rest.map((lines) => toSlide(lines, chrome)).filter((slide) => slide.title || slide.bullets.length)
 
   return {
     title,
