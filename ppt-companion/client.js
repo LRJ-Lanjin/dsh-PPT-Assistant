@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.6.0'
+    const APP_VERSION = '0.5.2'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
