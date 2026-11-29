@@ -18,7 +18,7 @@
 
 ## 安装
 
-1. 下载下方 **Assets** 里的 `dsh-PPT-Assistant-0.4.1.zip` 并解压（或直接 clone 本仓库）。
+1. 下载下方 **Assets** 里的 `dsh-PPT-Assistant-0.4.1.zip` 并解压（得到 `ppt-companion/` 与 `ppt-preset/`），或直接 clone 本仓库。
 2. `cd ppt-companion && npm install`。
 3. DSH → 设置 → 插件管理 → 添加插件 → 选择 `ppt-companion/` 目录 → 启用。
 4. （可选）同样方式安装 `ppt-preset/`。
@@ -32,6 +32,6 @@
 ## 校验
 
 ```
-SHA-256  cf9fb2f00259563ca57340392bd72af4e9507995de9dde27391e41d3f251ac3e
+SHA-256  fcc996442434fa924e41fe9ffd783a0dbc828d9b8c2683356b61890d2d5016da
 大小     1300416 字节（源码 + 文档 + 截图，解压后顶层目录 `dsh-PPT-Assistant-0.4.1/`）
 ```
