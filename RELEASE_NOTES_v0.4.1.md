@@ -32,6 +32,6 @@
 ## 校验
 
 ```
-SHA-256  02e7f245b58ccef730da9b2d5fe4964eb228a95cba63ee3f538b084259ebfe77
-大小     89204 字节（解压得到 `ppt-companion/`、`ppt-preset/`、README、LICENSE、NOTICE）
+SHA-256  307159b4ca1d61320ce754aefd8bd347eeed7d605a2ff294f518fe3e9d387b7b
+大小     1299077 字节（完整源码包：代码 + 文档 + 截图 + .github）
 ```
