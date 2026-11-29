@@ -33,5 +33,5 @@
 
 ```
 SHA-256  02e7f245b58ccef730da9b2d5fe4964eb228a95cba63ee3f538b084259ebfe77
-大小     89204 字节（源码 + 文档 + 截图，解压后顶层目录 `dsh-PPT-Assistant-0.4.1/`）
+大小     89204 字节（解压得到 `ppt-companion/`、`ppt-preset/`、README、LICENSE、NOTICE）
 ```
