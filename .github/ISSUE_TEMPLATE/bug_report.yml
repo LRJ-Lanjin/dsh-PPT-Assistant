@@ -19,7 +19,7 @@ body:
     id: plugin-version
     attributes:
       label: 插件版本
-      description: 设置 → dsh-PPT Assistant → 关于本项目
+      description: 设置 → dsh-PPT-Assistant → 关于本项目
       placeholder: V0.4.0
     validations:
       required: true
@@ -35,7 +35,7 @@ body:
     attributes:
       label: 复现步骤
       placeholder: |
-        1. 打开 设置 → dsh-PPT Assistant
+        1. 打开 设置 → dsh-PPT-Assistant
         2. 点击 …
         3. 出现 …
     validations:

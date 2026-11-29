@@ -77,7 +77,7 @@ git remote set-url origin https://<token>@github.com/<owner>/dsh-PPT-Assistant.g
 ## 5. 发布设置
 
 - tag 规范：`v<版本>`，如 `v0.4.0`，必须与 `ppt-companion/lib/version.js` 的 `APP_VERSION` 一致
-- Release 附件命名：`dsh-ppt-assistant-<版本>.zip`
+- Release 附件命名：`dsh-PPT-Assistant-<版本>.zip`
 - 发布后确认仓库首页右侧出现 Releases，且 `/releases/latest` 指向该版本
 - `UPDATE_SOURCE` 填仓库主页地址即可，插件会自动转 Releases API
 
@@ -97,9 +97,9 @@ git remote set-url origin https://<token>@github.com/<owner>/dsh-PPT-Assistant.g
 
 ```bash
 cd /root/projects/插件
-zip -r release/dsh-ppt-assistant-<版本>.zip ppt-companion ppt-preset README.md LICENSE \
+zip -r release/dsh-PPT-Assistant-<版本>.zip ppt-companion ppt-preset README.md LICENSE \
   -x "*/node_modules/*" -x "*/PPT成品/*" -x "*/release/*"
-sha256sum release/dsh-ppt-assistant-<版本>.zip
+sha256sum release/dsh-PPT-Assistant-<版本>.zip
 ```
 
 4. `git add -A && git commit -m "chore: release v<版本>" && git push`

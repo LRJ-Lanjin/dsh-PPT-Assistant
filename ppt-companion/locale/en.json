@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "dsh-PPT Assistant",
+    "title": "dsh-PPT-Assistant",
     "description": "Locked persona, long-term memory, and preference-aware prompts. The first visit to Settings > PPT Creative Partner asks nine questions that lock the assistant's name, gender, and base persona; afterwards one sentence produces a downloadable .pptx, and preferences the model wants to keep are saved only after you confirm them."
   }
 }

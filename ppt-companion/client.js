@@ -49,9 +49,9 @@ window.__ModuleLoader__.load({
 
     const L = {
       zh: {
-        nav: 'dsh-PPT Assistant',
-        pageTitle: 'dsh-PPT Assistant',
-        pageSub: 'dsh-PPT Assistant · 锁定人格 · 长期记忆 · 偏好提示词，一句话产出 .pptx。',
+        nav: 'dsh-PPT-Assistant',
+        pageTitle: 'dsh-PPT-Assistant',
+        pageSub: 'dsh-PPT-Assistant · 锁定人格 · 长期记忆 · 偏好提示词，一句话产出 .pptx。',
         loading: '正在读取…',
         tabs: { persona: '人格', memory: '记忆', prefs: '偏好', guide: '指南', settings: '设置' },
         wizardTitle: '初始设置 · 第 {n} / {total} 题',
@@ -176,13 +176,13 @@ window.__ModuleLoader__.load({
           cancel: '取消',
           about: '关于本项目',
           aboutName: '项目',
-          aboutBody: 'dsh-PPT Assistant——把「锁定人格 + 长期记忆 + 偏好提示词」接到 DeepSeek Harness 上的本地插件。',
+          aboutBody: 'dsh-PPT-Assistant——把「锁定人格 + 长期记忆 + 偏好提示词」接到 DeepSeek Harness 上的本地插件。',
           aboutVersion: '版本',
           aboutAuthor: '项目',
           aboutData: '数据',
           aboutDataValue: '本地 JSON，不上传任何服务器',
           aboutFeatures: '包含',
-          aboutFeature1: '9 问初始设置 + 锁定人格（可换头像）',
+          aboutFeature1: '10 问初始设置 + 锁定人格（可换头像）',
           aboutFeature2: '六类记忆：风格 / 整份 / 单页 / 禁忌 / 个人信息 / 共同经历',
           aboutFeature3: '底部弹出的记忆确认面板',
           aboutFeature4: '直接生成可下载的 .pptx（5 套配色、3 种预设尺寸、自定义厘米）',
@@ -199,7 +199,7 @@ window.__ModuleLoader__.load({
           memoryLimit: '注入条数',
           promptTemplate: '生成提示词',
         },
-        dock: { title: 'dsh-PPT Assistant · 待确认', confirm: '记住', dismiss: '忽略', setup: '还没完成初始设置：打开 设置 → dsh-PPT Assistant，用 9 个问题锁定人格。' },
+        dock: { title: 'dsh-PPT-Assistant · 待确认', confirm: '记住', dismiss: '忽略', setup: '还没完成初始设置：打开 设置 → dsh-PPT-Assistant，用 10 个问题锁定人格。' },
         switch: { on: '开', off: '关' },
         guide: {
           title: '新手上路',
@@ -233,7 +233,7 @@ window.__ModuleLoader__.load({
           confirmAll: '全部记住（{n}）',
           pill: '待确认记忆',
         },
-        toast: { setup: '还没完成初始设置：打开 设置 → dsh-PPT Assistant，用 9 个问题锁定人格。' },
+        toast: { setup: '还没完成初始设置：打开 设置 → dsh-PPT-Assistant，用 10 个问题锁定人格。' },
         update: {
           title: '检查更新',
           hint: '点一下检查，GitHub 上的最新版本会显示在这里；当前 V{v}。',
@@ -373,7 +373,7 @@ window.__ModuleLoader__.load({
           about: 'About this project',
           aboutName: 'Project',
           aboutBody:
-            'dsh-PPT Assistant turns a locked persona, long-term memory, and preference prompts into a local DeepSeek Harness plugin.',
+            'dsh-PPT-Assistant turns a locked persona, long-term memory, and preference prompts into a local DeepSeek Harness plugin.',
           aboutVersion: 'Version',
           aboutData: 'Data',
           aboutDataValue: 'Local JSON, never uploaded',
@@ -406,7 +406,7 @@ window.__ModuleLoader__.load({
           confirmAll: 'Remember all ({n})',
           pill: 'Pending memories',
         },
-        toast: { setup: 'Setup incomplete: open Settings → dsh-PPT Assistant and answer nine questions.' },
+        toast: { setup: 'Setup incomplete: open Settings → dsh-PPT-Assistant and answer nine questions.' },
         update: {
           title: 'Updates',
           hint: 'Run a check to compare against the version published on GitHub.',
@@ -747,7 +747,7 @@ window.__ModuleLoader__.load({
           return h(
             'div',
             { style: { padding: 24, color: 'var(--dsw-alias-state-error-primary)', whiteSpace: 'pre-wrap', fontSize: 12 } },
-            `dsh-PPT Assistant 渲染失败：${String(this.state.error?.message || this.state.error)}`,
+            `dsh-PPT-Assistant 渲染失败：${String(this.state.error?.message || this.state.error)}`,
           )
         }
         return this.props.children
@@ -2563,7 +2563,7 @@ window.__ModuleLoader__.load({
             'dl',
             { className: 'pptc-kv' },
             h('dt', null, t('settings.aboutName')),
-            h('dd', null, 'dsh-PPT Assistant'),
+            h('dd', null, 'dsh-PPT-Assistant'),
             h('dt', null, t('settings.aboutVersion')),
             h('dd', null, `V${APP_VERSION}`),
             h('dt', null, t('settings.aboutData')),

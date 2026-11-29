@@ -214,7 +214,7 @@ test('提示词包含页数、尺寸与带类型的记忆', async () => {
   await store.addMemory({ kind: 'taboo', text: '封面不要英文口号' })
   await store.addMemory({ kind: 'slide', page: 3, text: '左图右文' })
   const text = buildPrompt(store.read())
-  assert.match(text, /dsh-PPT Assistant · 小澜/)
+  assert.match(text, /dsh-PPT-Assistant · 小澜/)
   assert.match(text, /12 页（精确页数）/)
   assert.match(text, /30×17 cm/)
   assert.match(text, /\[禁忌 \/ 必带\]/)

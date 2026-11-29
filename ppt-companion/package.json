@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "dsh-PPT Assistant：锁定人格 + 长期记忆 + 偏好提示词，一句话产出可下载的 .pptx。",
+  "description": "dsh-PPT-Assistant：锁定人格 + 长期记忆 + 偏好提示词，一句话产出可下载的 .pptx。",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

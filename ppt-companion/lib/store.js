@@ -93,7 +93,7 @@ export const PERSONA_LOAD_GLOSS = {
 export const DEPTHS = ['prompt', 'outline', 'pptx']
 export const MEMORY_MODES = ['auto', 'confirm', 'manual']
 
-/** 首次使用时的默认偏好，来自 9 问向导的推荐值。 */
+/** 首次使用时的默认偏好，来自 10 问向导的推荐值。 */
 export const DEFAULT_PREFERENCES = {
   scenes: ['teaching', 'report', 'proposal', 'launch', 'academic'],
   pages: { mode: 'range', min: 8, max: 12, count: 12 },

@@ -36,7 +36,7 @@ git push -u origin main
 ## 4. 打 tag
 
 ```bash
-git tag -a v0.4.0 -m "dsh-PPT Assistant v0.4.0"
+git tag -a v0.4.0 -m "dsh-PPT-Assistant v0.4.0"
 git push origin v0.4.0
 ```
 
@@ -46,9 +46,9 @@ tag 必须和 `APP_VERSION` 一致（`v0.4.0` ↔ `0.4.0`），检查更新靠�
 
 1. 仓库右侧 **Releases → Draft a new release**。
 2. Tag 选 `v0.4.0`（或新建）。
-3. 标题：`dsh-PPT Assistant v0.4.0`。
+3. 标题：`dsh-PPT-Assistant v0.4.0`。
 4. 描述：粘贴 `RELEASE_NOTES_v0.4.0.md` 的内容。
-5. 附件：上传 `release/dsh-ppt-assistant-0.4.0.zip`。
+5. 附件：上传 `release/dsh-PPT-Assistant-0.4.0.zip`。
 6. 点 **Publish release**。
 
 完成后仓库首页会自动出现这个版本；`/releases/latest` 永远指向最新一版。
@@ -57,16 +57,16 @@ tag 必须和 `APP_VERSION` 一致（`v0.4.0` ↔ `0.4.0`），检查更新靠�
 
 ```bash
 cd /root/projects/插件
-zip -r release/dsh-ppt-assistant-<版本>.zip ppt-companion ppt-preset README.md LICENSE \
+zip -r release/dsh-PPT-Assistant-<版本>.zip ppt-companion ppt-preset README.md LICENSE \
   -x "*/node_modules/*" -x "*/PPT成品/*" -x "*/release/*"
-sha256sum release/dsh-ppt-assistant-<版本>.zip
+sha256sum release/dsh-PPT-Assistant-<版本>.zip
 ```
 
 把 sha256 写进 Release 说明的「校验」一节。
 
 ## 7. 验证
 
-1. 装好后打开 设置 → dsh-PPT Assistant → 检查更新 → 应显示「已是最新（V0.4.0）」。
+1. 装好后打开 设置 → dsh-PPT-Assistant → 检查更新 → 应显示「已是最新（V0.4.0）」。
 2. 发一个测试版（如 `v0.4.1`）再查一次，应显示「可更新到 V0.4.1」并能展开更新内容。
 3. 测试完可把测试 Release 删除或转为预发布。
 

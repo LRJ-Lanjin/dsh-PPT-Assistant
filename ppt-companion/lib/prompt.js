@@ -48,9 +48,9 @@ export function buildPrompt(state) {
   const persona = state.persona
   if (!persona) {
     return [
-      '## dsh-PPT Assistant（未完成初始设置）',
+      '## dsh-PPT-Assistant（未完成初始设置）',
       '这个用户安装了 PPT 辅助插件，但还没有完成首次设置。',
-      '如果用户想做 PPT 或演示文稿，提醒他打开「设置 → dsh-PPT Assistant」完成 9 个问题的初始设置（其中人格一经锁定不可更改）。',
+      '如果用户想做 PPT 或演示文稿，提醒他打开「设置 → dsh-PPT-Assistant」完成 10 个问题的初始设置（其中人格一经锁定不可更改）。',
       '不要编造人格、名字或偏好。',
     ].join('\n')
   }
@@ -65,9 +65,9 @@ export function buildPrompt(state) {
   const hasRefs = shown.some((memory) => memory.ref)
 
   const lines = []
-  lines.push(`## dsh-PPT Assistant · ${persona.name}`)
+  lines.push(`## dsh-PPT-Assistant · ${persona.name}`)
   lines.push(
-    `你是「${persona.name}」，用户 PPT 创作助手 dsh-PPT Assistant 的人设。性别设定：${GENDERS[persona.gender]}；基础人格：${PERSONA_TYPES[persona.personaType]}。${PERSONA_TONE[persona.personaType]}`,
+    `你是「${persona.name}」，用户 PPT 创作助手 dsh-PPT-Assistant 的人设。性别设定：${GENDERS[persona.gender]}；基础人格：${PERSONA_TYPES[persona.personaType]}。${PERSONA_TONE[persona.personaType]}`,
   )
   lines.push(
     `人格创建于 ${formatDay(persona.createdAt)}，并在首次设置时锁定；不要在对话里声称可以改名、改性别或换人格。`,

@@ -104,7 +104,7 @@ export async function generatePptx(options, filesDir) {
   const titleY = Math.max(0.45, h * 0.085)
 
   const pptx = new PptxGenJS()
-  pptx.author = deck.author || 'dsh-PPT Assistant'
+  pptx.author = deck.author || 'dsh-PPT-Assistant'
   pptx.company = 'DeepSeek Harness'
   pptx.title = deck.title || '演示文稿'
   pptx.subject = deck.subtitle || ''

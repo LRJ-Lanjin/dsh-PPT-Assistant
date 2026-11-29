@@ -1,4 +1,4 @@
-# dsh-PPT Assistant v0.4.0
+# dsh-PPT-Assistant v0.4.0
 
 把「锁定人格 + 长期记忆 + 偏好提示词」接进 DeepSeek Harness 的本地 PPT 插件。装好后直接说需求，它会把内容、排版一起做成可下载的 `.pptx`。
 
@@ -14,11 +14,11 @@
 
 ## 安装
 
-1. 下载下方 **Assets** 里的 `dsh-ppt-assistant-0.4.0.zip` 并解压（或直接 clone 本仓库）。
+1. 下载下方 **Assets** 里的 `dsh-PPT-Assistant-0.4.0.zip` 并解压（或直接 clone 本仓库）。
 2. `cd ppt-companion && npm install`。
 3. DSH → 设置 → 插件管理 → 添加插件 → 选择 `ppt-companion/` 目录 → 启用。
 4. （可选）同样方式安装 `ppt-preset/`。
-5. 打开 **设置 → dsh-PPT Assistant**，按 10 个问题完成初始设置。
+5. 打开 **设置 → dsh-PPT-Assistant**，按 10 个问题完成初始设置。
 
 ## 环境
 
@@ -35,8 +35,8 @@
 ## 校验
 
 ```
-SHA-256  d367a694bddf0d2200d6644d1a51e58058c8b4c4fe7a807e4a5efc1bcf4fd993
-大小     84,099 字节（30 个文件）
+SHA-256  f760f4e5846c9498371d856188e79a255ceb0832907f5cfc900e4dc0dd50931b
+大小     84321 字节（30 个文件）
 ```
 
 ## 反馈
