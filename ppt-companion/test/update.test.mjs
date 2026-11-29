@@ -59,12 +59,12 @@ async function serve(body, type) {
 
 test('更新检查：JSON 版本号并判断有新版本', async () => {
   const { handler } = await fixture()
-  const srv = await serve(JSON.stringify({ version: '0.5.0', downloadUrl: 'https://example.com/dl', notes: '新增头像' }), 'application/json')
+  const srv = await serve(JSON.stringify({ version: '0.6.0', downloadUrl: 'https://example.com/dl', notes: '新增头像' }), 'application/json')
   try {
     const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: srv.url })
     assert.equal(res.status, 200)
-    assert.equal(res.json.data.current, '0.4.1')
-    assert.equal(res.json.data.latest, '0.5.0')
+    assert.equal(res.json.data.current, '0.5.0')
+    assert.equal(res.json.data.latest, '0.6.0')
     assert.equal(res.json.data.hasUpdate, true)
     assert.equal(res.json.data.downloadUrl, 'https://example.com/dl')
   } finally {
@@ -74,11 +74,11 @@ test('更新检查：JSON 版本号并判断有新版本', async () => {
 
 test('更新检查：纯文本版本号与「已是最新」', async () => {
   const { handler } = await fixture()
-  const srv = await serve('v0.4.0\n', 'text/plain')
+  const srv = await serve('v0.5.0\n', 'text/plain')
   try {
     const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: srv.url })
     assert.equal(res.status, 200)
-    assert.equal(res.json.data.latest, '0.4.0')
+    assert.equal(res.json.data.latest, '0.5.0')
     assert.equal(res.json.data.hasUpdate, false)
   } finally {
     await srv.close()
@@ -88,13 +88,13 @@ test('更新检查：纯文本版本号与「已是最新」', async () => {
 test('更新检查：GitHub Releases 格式（tag_name / body / html_url）', async () => {
   const { handler } = await fixture()
   const srv = await serve(
-    JSON.stringify({ tag_name: 'v0.5.0', body: '## 新增\n- 头像', html_url: 'https://github.com/x/y/releases/tag/v0.4.0' }),
+    JSON.stringify({ tag_name: 'v0.6.0', body: '## 新增\n- 头像', html_url: 'https://github.com/x/y/releases/tag/v0.4.0' }),
     'application/json',
   )
   try {
     const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: srv.url })
     assert.equal(res.status, 200)
-    assert.equal(res.json.data.latest, '0.5.0')
+    assert.equal(res.json.data.latest, '0.6.0')
     assert.equal(res.json.data.hasUpdate, true)
     assert.match(res.json.data.downloadUrl, /github\.com/)
     assert.match(res.json.data.notes, /新增/)
@@ -103,22 +103,25 @@ test('更新检查：GitHub Releases 格式（tag_name / body / html_url）', as
   }
 })
 
-test('修订号比较：0.4.1 比 0.4.0 新', async () => {
+test('修订号比较：0.5.1 比 0.5.0 新，0.5.0 不算更新', async () => {
   const { handler } = await fixture()
-  const srv = await serve(JSON.stringify({ tag_name: 'v0.4.1' }), 'application/json')
+
+  const same = await serve(JSON.stringify({ tag_name: 'v0.5.0' }), 'application/json')
   try {
-    const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: srv.url })
-    assert.equal(res.json.data.latest, '0.4.1')
-    assert.equal(res.json.data.hasUpdate, false, '当前就是 0.4.1，不算更新')
+    const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: same.url })
+    assert.equal(res.json.data.latest, '0.5.0')
+    assert.equal(res.json.data.hasUpdate, false, '当前就是 0.5.0')
   } finally {
-    await srv.close()
+    await same.close()
   }
-  const srv2 = await serve(JSON.stringify({ tag_name: 'v0.4.2' }), 'application/json')
+
+  const patch = await serve(JSON.stringify({ tag_name: 'v0.5.1' }), 'application/json')
   try {
-    const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: srv2.url })
-    assert.equal(res.json.data.hasUpdate, true)
+    const res = await call(handler, 'POST', '/api/ppt-companion/update/check', { url: patch.url })
+    assert.equal(res.json.data.latest, '0.5.1')
+    assert.equal(res.json.data.hasUpdate, true, '修订号变大应判定为更新')
   } finally {
-    await srv2.close()
+    await patch.close()
   }
 })
 

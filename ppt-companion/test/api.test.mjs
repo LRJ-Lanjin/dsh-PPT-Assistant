@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Readable, Writable } from 'node:stream'
 import { test } from 'node:test'
 import { createHandler } from '../lib/api.js'
+import { generatePptx } from '../lib/generate.js'
 import { Store } from '../lib/store.js'
 
 async function fixture() {
@@ -198,4 +199,29 @@ test('未知路径返回 404，非法 JSON 返回 400', async () => {
   const res = new FakeRes()
   await handler(stream, res)
   assert.equal(res.statusCode, 400)
+})
+
+test('模板列表与解析接口', async () => {
+  const { store, handler } = await fixture()
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pptc-template-'))
+  const out = await generatePptx({ title: '模板', style: 'academic', slides: [{ title: '一页', bullets: ['要点：模板'] }] }, dir)
+  const buffer = await fs.readFile(out.filePath)
+  const saved = await store.saveUpload({
+    name: '我的模板.pptx',
+    data: `data:application/octet-stream;base64,${buffer.toString('base64')}`,
+  })
+  const listRes = await call(handler, 'GET', '/api/ppt-companion/templates')
+  assert.equal(listRes.status, 200)
+  assert.equal(listRes.json.data.items.length, 1)
+  assert.equal(listRes.json.data.items[0].label, '我的模板.pptx')
+  assert.equal(listRes.json.data.items[0].type, 'pptx')
+
+  const analyzeRes = await call(handler, 'POST', '/api/ppt-companion/templates/analyze', { name: listRes.json.data.items[0].name })
+  assert.equal(analyzeRes.status, 200)
+  assert.ok(analyzeRes.json.data.theme.palette.accent)
+  assert.ok(Object.keys(analyzeRes.json.data.colors).length > 0)
+
+  const missing = await call(handler, 'POST', '/api/ppt-companion/templates/analyze', { name: '不存在.pptx' })
+  assert.equal(missing.status, 404)
+  assert.equal(saved.name, '我的模板.pptx')
 })

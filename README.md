@@ -24,7 +24,7 @@
 
 | 目录 | 作用 |
 | --- | --- |
-| `ppt-companion/` | 插件本体（包名 `@local/dsh-ppt-assistant`，当前 V0.4.1） |
+| `ppt-companion/` | 插件本体（包名 `@local/dsh-ppt-assistant`，当前 V0.5.0） |
 | `ppt-preset/` | 「PPT 制作」Agent 预设（可选，让出稿更聚焦） |
 | `preview/` | 界面截图 |
 
@@ -54,7 +54,7 @@
 ## 版本与更新
 
 - 语义版本：小功能升次版本，修 bug 升修订号。
-- 当前 **V0.4.1**；正式发布 1.0.0。
+- 当前 **V0.5.0**；正式发布 1.0.0。
 - 检查更新：把 GitHub 仓库地址填进 `ppt-companion/lib/version.js` 的 `UPDATE_SOURCE`，设置页「检查更新」即可比对版本并展开更新内容（支持 GitHub Releases 与 raw JSON）。
 
 ## 细节文档

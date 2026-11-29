@@ -3,6 +3,7 @@ import path from 'node:path'
 import { FONT_SETS, MEMORY_KINDS, PAGE_PRESETS, Store, STYLES, dataRoot } from './store.js'
 import { buildPrompt } from './prompt.js'
 import { generatePptx, MIN_CM, MAX_CM } from './generate.js'
+import { analyzeTemplate } from './template.js'
 import { registerRoutes } from './api.js'
 
 export const inject = ['tools', 'webServer', 'systemPrompt']
@@ -13,23 +14,82 @@ function textBlock(text) {
   return [{ type: 'text', text }]
 }
 
+const SLIDE_KINDS = [
+  'content',
+  'section',
+  'quote',
+  'stats',
+  'closing',
+  'practice',
+  'card',
+  'timeline',
+  'process',
+  'compare',
+  'table',
+  'chart',
+]
+
+function stringList(value) {
+  return Array.isArray(value) ? value.map((item) => String(item)) : []
+}
+
+function pairs(value) {
+  return Array.isArray(value)
+    ? value
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => ({
+          title: String(item.title || ''),
+          text: String(item.text || ''),
+          label: String(item.label || ''),
+          q: String(item.q || ''),
+          a: String(item.a || ''),
+        }))
+    : []
+}
+
 function normalizeSlides(input) {
   if (!Array.isArray(input)) return []
   return input
     .filter((item) => item && typeof item === 'object')
     .map((item) => ({
-      kind: ['content', 'section', 'quote', 'stats', 'closing'].includes(item.kind)
-        ? item.kind
-        : 'content',
+      kind: SLIDE_KINDS.includes(item.kind) ? item.kind : 'content',
       title: String(item.title || ''),
       subtitle: item.subtitle ? String(item.subtitle) : '',
       body: item.body ? String(item.body) : '',
-      bullets: Array.isArray(item.bullets) ? item.bullets.map((value) => String(value)) : [],
+      bullets: stringList(item.bullets),
       stats: Array.isArray(item.stats)
         ? item.stats
             .filter((stat) => stat && typeof stat === 'object')
             .map((stat) => ({ value: String(stat.value ?? ''), label: String(stat.label ?? '') }))
         : [],
+      cards: pairs(item.cards),
+      items: pairs(item.items),
+      steps: stringList(item.steps),
+      left: item.left && typeof item.left === 'object'
+        ? { title: String(item.left.title || ''), bullets: stringList(item.left.bullets) }
+        : null,
+      right: item.right && typeof item.right === 'object'
+        ? { title: String(item.right.title || ''), bullets: stringList(item.right.bullets) }
+        : null,
+      table: item.table && typeof item.table === 'object'
+        ? {
+            headers: stringList(item.table.headers),
+            rows: Array.isArray(item.table.rows)
+              ? item.table.rows.map((row) => (Array.isArray(row) ? row.map((cell) => String(cell)) : [String(row)]))
+              : [],
+          }
+        : null,
+      chart: item.chart && typeof item.chart === 'object'
+        ? {
+            type: ['bar', 'barH', 'line', 'pie', 'doughnut'].includes(item.chart.type) ? item.chart.type : 'bar',
+            categories: stringList(item.chart.categories),
+            series: Array.isArray(item.chart.series)
+              ? item.chart.series
+                  .filter((entry) => entry && typeof entry === 'object')
+                  .map((entry) => ({ name: String(entry.name || ''), values: Array.isArray(entry.values) ? entry.values : [] }))
+              : [],
+          }
+        : null,
       quote: item.quote ? String(item.quote) : '',
       note: item.note ? String(item.note) : '',
     }))
@@ -58,6 +118,10 @@ function createGenerateTool(ctx, store, filesDir) {
         title: { type: 'string', description: '封面主标题，12 字以内最佳' },
         subtitle: { type: 'string', description: '副标题或一句话说明，可省略' },
         author: { type: 'string', description: '署名，可省略' },
+        template: {
+          type: 'string',
+          description: '参考模板文件名（已上传的 .pptx 或图片）；省略时使用设置里的默认模板，填 none 表示本次不套用',
+        },
         style: {
           type: 'string',
           enum: Object.keys(STYLES),
@@ -94,8 +158,9 @@ function createGenerateTool(ctx, store, filesDir) {
             properties: {
               kind: {
                 type: 'string',
-                enum: ['content', 'section', 'quote', 'stats', 'closing'],
-                description: 'content=要点页，section=章节页，quote=金句页，stats=数据页，closing=结束页',
+                enum: SLIDE_KINDS,
+                description:
+                  'content=要点页，section=章节页，quote=金句页，stats=数据页，closing=结束页，practice=练习页，card=知识卡，timeline=时间轴，process=流程页，compare=对比，table=表格，chart=图表',
               },
               title: { type: 'string', description: '本页标题' },
               subtitle: { type: 'string', description: '可省略的副标题' },
@@ -117,7 +182,87 @@ function createGenerateTool(ctx, store, filesDir) {
                 },
               },
               quote: { type: 'string', description: '仅 quote 页使用' },
-              body: { type: 'string', description: '无要点时的一段完整文字' },
+              body: {
+                type: 'string',
+                description: '无要点时的一段完整文字；practice 页用作参考答案',
+              },
+              cards: {
+                type: 'array',
+                description: '仅 card 页使用，2–4 张：{title, text}',
+                items: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string' },
+                    text: { type: 'string' },
+                  },
+                  required: ['title'],
+                },
+              },
+              items: {
+                type: 'array',
+                description: '仅 timeline 页使用，3–6 条：{label, text}',
+                items: {
+                  type: 'object',
+                  properties: {
+                    label: { type: 'string', description: '时间或阶段' },
+                    text: { type: 'string' },
+                  },
+                  required: ['label'],
+                },
+              },
+              steps: {
+                type: 'array',
+                items: { type: 'string' },
+                description: '仅 process 页使用，3–5 步',
+              },
+              left: {
+                type: 'object',
+                description: '仅 compare 页使用：{title, bullets:[…]}',
+                properties: {
+                  title: { type: 'string' },
+                  bullets: { type: 'array', items: { type: 'string' } },
+                },
+              },
+              right: {
+                type: 'object',
+                description: '仅 compare 页使用：{title, bullets:[…]}',
+                properties: {
+                  title: { type: 'string' },
+                  bullets: { type: 'array', items: { type: 'string' } },
+                },
+              },
+              table: {
+                type: 'object',
+                description: '仅 table 页使用：表头与行数据',
+                properties: {
+                  headers: { type: 'array', items: { type: 'string' } },
+                  rows: {
+                    type: 'array',
+                    items: { type: 'array', items: { type: 'string' } },
+                  },
+                },
+                required: ['headers', 'rows'],
+              },
+              chart: {
+                type: 'object',
+                description: '仅 chart 页使用：图表数据',
+                properties: {
+                  type: { type: 'string', enum: ['bar', 'barH', 'line', 'pie', 'doughnut'] },
+                  categories: { type: 'array', items: { type: 'string' } },
+                  series: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        name: { type: 'string' },
+                        values: { type: 'array', items: { type: 'number' } },
+                      },
+                      required: ['name', 'values'],
+                    },
+                  },
+                },
+                required: ['type', 'categories', 'series'],
+              },
               note: { type: 'string', description: '演讲者备注，写讲这页时要说的话' },
             },
             required: ['title'],
@@ -145,6 +290,23 @@ function createGenerateTool(ctx, store, filesDir) {
     async execute(args, exec) {
       const input = args || {}
       const prefs = store.read().preferences
+      const requestedTemplate = String(input.template || '').trim()
+      const templateName =
+        requestedTemplate === 'none'
+          ? ''
+          : requestedTemplate || (prefs.useTemplate === false ? '' : prefs.templateFile || '')
+      let theme = null
+      let templateLabel = ''
+      if (templateName) {
+        try {
+          const buffer = await fs.readFile(path.join(store.uploadsDir, templateName))
+          const analysis = await analyzeTemplate(templateName, buffer)
+          theme = analysis.theme || null
+          templateLabel = templateName
+        } catch {
+          theme = null
+        }
+      }
       const style = STYLES[input.style] ? input.style : prefs.defaultStyle
       const widthCm = clampCm(input.pageWidthCm)
       const heightCm = clampCm(input.pageHeightCm)
@@ -167,6 +329,7 @@ function createGenerateTool(ctx, store, filesDir) {
           author: input.author || '',
           style,
           pageSize,
+          theme,
           fontSet: FONT_SETS[input.fontSet] ? input.fontSet : prefs.fontSet,
           slides: normalizeSlides(input.slides),
         },
@@ -216,6 +379,7 @@ function createGenerateTool(ctx, store, filesDir) {
         `下载：[${result.fileName}](${downloadUrl})`,
         workspaceFile ? `工作区文件：${workspaceFile}` : `本地路径：${result.filePath}`,
         `尺寸：${result.pageSize.widthCm}×${result.pageSize.heightCm} cm · ${STYLES[style] || style}`,
+        templateLabel ? `已套用模板：${templateLabel}` : '',
         outline ? `页面结构：\n${outline}` : '',
       ]
         .filter(Boolean)

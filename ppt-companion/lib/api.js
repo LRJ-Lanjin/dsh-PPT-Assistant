@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { buildPrompt } from './prompt.js'
+import { analyzeTemplate } from './template.js'
 import { APP_VERSION, UPDATE_SOURCE } from './version.js'
 
 const PREFIX = '/api/ppt-companion'
@@ -218,6 +219,23 @@ export function createHandler(store, filesDir) {
         await sendFile(res, store.uploadsDir, segments.slice(1).join('/'), { download: false })
         return
       }
+      if (method === 'GET' && segments[0] === 'templates') {
+        const files = await fsp.readdir(store.uploadsDir).catch(() => [])
+        const items = []
+        for (const name of files) {
+          if (!/\.(pptx|png|jpg|jpeg|webp)$/i.test(name)) continue
+          const stat = await fsp.stat(path.join(store.uploadsDir, name)).catch(() => null)
+          if (!stat || !stat.isFile()) continue
+          items.push({
+            name,
+            label: name.replace(/^[0-9a-f-]{36}-/i, ''),
+            size: stat.size,
+            type: /\.pptx$/i.test(name) ? 'pptx' : 'image',
+          })
+        }
+        sendJson(res, 200, { ok: true, data: { items } })
+        return
+      }
       if (method !== 'POST') {
         sendJson(res, 404, { ok: false, error: { message: '接口不存在' } })
         return
@@ -225,6 +243,15 @@ export function createHandler(store, filesDir) {
 
       const body = await readJson(req)
 
+      if (segments[0] === 'templates' && segments[1] === 'analyze') {
+        const name = String(body.name || '').trim()
+        if (!name || !/\.(pptx|png|jpg|jpeg|webp)$/i.test(name)) throw Object.assign(new Error('模板文件名无效'), { status: 400 })
+        const buffer = await fsp.readFile(path.join(store.uploadsDir, name)).catch(() => null)
+        if (!buffer) throw Object.assign(new Error('模板文件不存在，先上传'), { status: 404 })
+        const analysis = await analyzeTemplate(name, buffer)
+        sendJson(res, 200, { ok: true, data: analysis })
+        return
+      }
       if (segments[0] === 'update' && segments[1] === 'check') {
         const result = await checkUpdate(store, body.url)
         sendJson(res, 200, { ok: true, data: result })

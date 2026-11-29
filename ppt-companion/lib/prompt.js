@@ -162,6 +162,15 @@ export function buildPrompt(state) {
       ' 就出这么多页（含封面）。少了补内容或加章节页，多了合并同类项，不要靠缩小字号硬塞。',
   )
   lines.push('- 每页的 note 都要写可照读的口播稿，不要留空或只写一句提示。')
+  lines.push(
+    '- 页型按内容选：要点用 content，章节用 section，金句用 quote，数字用 stats，练习用 practice（body 放参考答案），概念卡用 card（cards 传 2–4 组），' +
+      '时间线用 timeline（items 传 label+text），步骤用 process（steps），对照用 compare（left/right 各带 bullets），表格用 table（headers+rows），数据用 chart（type 取 bar/barH/line/pie/doughnut）。',
+  )
+  if (prefs.useTemplate !== false && prefs.templateFile) {
+    lines.push(
+      `- 用户设置了参考模板（${prefs.templateFile}）：生成时会自动套用它的配色、字体与版式；如果这次想做别的风格，调用 ppt_generate 时把 template 填成 none。`,
+    )
+  }
   if (hasRefs) {
     lines.push(
       '- 记忆里带「参考文件」或「参考链接」的条目是用户认可过的版式：生成前先用 read 读文本、用 read_image 看截图，按它的结构、配色、版式来排版，并在交付时说明参考了哪一条。',

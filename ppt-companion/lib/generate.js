@@ -95,11 +95,31 @@ export async function generatePptx(options, filesDir) {
   const w = size.widthCm / CM
   const h = size.heightCm / CM
   const portrait = h > w * 1.05
-  const palette = PALETTES[deck.style] || PALETTES.business
-  const fonts = FONT_SETS[deck.fontSet] || FONT_SETS.modern
-  const fTitle = fonts.title
-  const fBody = fonts.body
-  const fQuote = fonts.quote
+  const theme = deck.theme || null
+  const palette = (theme && theme.palette) || PALETTES[deck.style] || PALETTES.business
+  const fonts = (theme && theme.fonts) || FONT_SETS[deck.fontSet] || FONT_SETS.modern
+  const hex = (value) => String(value || '').replace('#', '').toUpperCase()
+  const C = {
+    bg: hex(palette.bg),
+    ink: hex(palette.ink),
+    sub: hex(palette.sub),
+    accent: hex(palette.accent),
+    soft: hex(palette.soft),
+  }
+  const fTitle = fonts.title || '微软雅黑'
+  const fBody = fonts.body || '微软雅黑'
+  const fQuote = fonts.quote || fTitle || '宋体'
+  const luminance = (value) => {
+    const v = String(value || '').replace('#', '')
+    if (v.length !== 6) return 0.5
+    const r = parseInt(v.slice(0, 2), 16) / 255
+    const g = parseInt(v.slice(2, 4), 16) / 255
+    const b = parseInt(v.slice(4, 6), 16) / 255
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const onColor = (value) => (luminance(value) > 0.6 ? '1B2A41' : 'FFFFFF')
+  const tplTitle = theme && theme.layout && theme.layout.title ? theme.layout.title : null
+  const tplBody = theme && theme.layout && theme.layout.body ? theme.layout.body : null
   const margin = Math.min(1.0, Math.max(0.5, w * 0.07))
   const titleY = Math.max(0.45, h * 0.085)
 
@@ -119,7 +139,7 @@ export async function generatePptx(options, filesDir) {
   const summary = []
 
   const paint = (slide) => {
-    slide.background = { color: palette.bg }
+    slide.background = { color: C.bg }
     return slide
   }
 
@@ -132,18 +152,65 @@ export async function generatePptx(options, filesDir) {
       align: 'right',
       fontFace: fBody,
       fontSize: 9,
-      color: palette.sub,
+      color: C.sub,
     })
   }
 
+  const contentArea = (item) => {
+    if (tplBody) {
+      const x = tplBody.x / CM
+      const y = tplBody.y / CM
+      return {
+        x,
+        y,
+        w: Math.min(w - x - 0.3, tplBody.w / CM),
+        h: Math.min(h - y - 0.55, tplBody.h / CM),
+      }
+    }
+    const y = titleY + (item && item.subtitle ? 1.25 : 1.05)
+    return { x: margin, y, w: w - margin * 2, h: h - y - 0.8 }
+  }
+
   const titleBlock = (slide, title, subtitle, sizeOverride) => {
+    if (tplTitle) {
+      const tx = tplTitle.x / CM
+      const ty = tplTitle.y / CM
+      const tw = Math.max(2, tplTitle.w / CM)
+      const th = Math.max(0.8, tplTitle.h / CM)
+      slide.addText(title, {
+        x: tx,
+        y: ty,
+        w: tw,
+        h: th,
+        fontFace: fTitle,
+        fontSize: sizeOverride || tplTitle.sizePt || (portrait ? 22 : 24),
+        bold: true,
+        color: C.ink,
+        valign: 'middle',
+        fit: 'shrink',
+      })
+      if (subtitle) {
+        slide.addText(subtitle, {
+          x: tx,
+          y: ty + th,
+          w: tw,
+          h: 0.5,
+          fontFace: fBody,
+          fontSize: 11,
+          color: C.sub,
+          valign: 'middle',
+          fit: 'shrink',
+        })
+      }
+      return
+    }
     slide.addShape(pptx.ShapeType.rect, {
       x: margin,
       y: titleY + 0.02,
       w: 0.09,
       h: portrait ? 0.5 : 0.42,
-      fill: { color: palette.accent },
-      line: { color: palette.accent, width: 0 },
+      fill: { color: C.accent },
+      line: { color: C.accent, width: 0 },
     })
     slide.addText(title, {
       x: margin + 0.24,
@@ -153,7 +220,7 @@ export async function generatePptx(options, filesDir) {
       fontFace: fTitle,
       fontSize: sizeOverride || (portrait ? 22 : 24),
       bold: true,
-      color: palette.ink,
+      color: C.ink,
       valign: 'middle',
       fit: 'shrink',
     })
@@ -165,7 +232,7 @@ export async function generatePptx(options, filesDir) {
         h: 0.36,
         fontFace: fBody,
         fontSize: 11,
-        color: palette.sub,
+        color: C.sub,
         valign: 'middle',
         fit: 'shrink',
       })
@@ -180,8 +247,8 @@ export async function generatePptx(options, filesDir) {
     y: h * 0.34,
     w: 0.9,
     h: 0.07,
-    fill: { color: palette.accent },
-    line: { color: palette.accent, width: 0 },
+    fill: { color: C.accent },
+    line: { color: C.accent, width: 0 },
   })
   cover.addText(coverTitle, {
     x: margin,
@@ -191,7 +258,7 @@ export async function generatePptx(options, filesDir) {
     fontFace: fTitle,
     fontSize: titleSize,
     bold: true,
-    color: palette.ink,
+    color: C.ink,
     valign: 'top',
     fit: 'shrink',
   })
@@ -203,7 +270,7 @@ export async function generatePptx(options, filesDir) {
       h: 0.6,
       fontFace: fBody,
       fontSize: 15,
-      color: palette.sub,
+      color: C.sub,
       fit: 'shrink',
     })
   }
@@ -214,7 +281,7 @@ export async function generatePptx(options, filesDir) {
     h: 0.3,
     fontFace: fBody,
     fontSize: 10,
-    color: palette.sub,
+    color: C.sub,
   })
   cover.addNotes(deck.notes || '')
   summary.push({ index: 1, kind: 'cover', title: coverTitle })
@@ -233,18 +300,17 @@ export async function generatePptx(options, filesDir) {
         fontFace: fBody,
         fontSize: 64,
         bold: true,
-        color: palette.soft,
+        color: C.soft,
       })
       slide.addText(item.title || '', {
         x: margin,
         y: h * 0.46,
         w: w - margin * 2,
         h: 1.2,
-        fontFace: fBody,
         fontFace: fTitle,
         fontSize: portrait ? 26 : 30,
         bold: true,
-        color: palette.ink,
+        color: C.ink,
         fit: 'shrink',
       })
       if (item.subtitle) {
@@ -255,7 +321,7 @@ export async function generatePptx(options, filesDir) {
           h: 0.6,
           fontFace: fBody,
           fontSize: 13,
-          color: palette.sub,
+          color: C.sub,
           fit: 'shrink',
         })
       }
@@ -268,7 +334,7 @@ export async function generatePptx(options, filesDir) {
         fontFace: fBody,
         fontSize: 72,
         bold: true,
-        color: palette.accent,
+        color: C.accent,
       })
       slide.addText(item.quote || item.subtitle || item.title || '', {
         x: margin + 0.3,
@@ -277,7 +343,7 @@ export async function generatePptx(options, filesDir) {
         h: h * 0.4,
         fontFace: fQuote,
         fontSize: portrait ? 22 : 26,
-        color: palette.ink,
+        color: C.ink,
         valign: 'top',
         fit: 'shrink',
       })
@@ -290,7 +356,7 @@ export async function generatePptx(options, filesDir) {
           align: 'right',
           fontFace: fBody,
           fontSize: 12,
-          color: palette.sub,
+          color: C.sub,
         })
       }
     } else if (kind === 'stats') {
@@ -312,8 +378,8 @@ export async function generatePptx(options, filesDir) {
           y: y + 0.08,
           w: cellW - 0.24,
           h: cellH - 0.3,
-          fill: { color: palette.soft },
-          line: { color: palette.soft, width: 0 },
+          fill: { color: C.soft },
+          line: { color: C.soft, width: 0 },
         })
         slide.addText(String(stat.value ?? ''), {
           x: x + 0.16,
@@ -323,7 +389,7 @@ export async function generatePptx(options, filesDir) {
           fontFace: fBody,
           fontSize: 30,
           bold: true,
-          color: palette.accent,
+          color: C.accent,
           fit: 'shrink',
         })
         slide.addText(String(stat.label ?? ''), {
@@ -333,7 +399,7 @@ export async function generatePptx(options, filesDir) {
           h: cellH * 0.28,
           fontFace: fBody,
           fontSize: 11,
-          color: palette.sub,
+          color: C.sub,
           fit: 'shrink',
         })
       })
@@ -343,11 +409,10 @@ export async function generatePptx(options, filesDir) {
         y: h * 0.36,
         w: w - margin * 2,
         h: 1,
-        fontFace: fBody,
         fontFace: fTitle,
         fontSize: 40,
         bold: true,
-        color: palette.ink,
+        color: C.ink,
         fit: 'shrink',
       })
       if (item.subtitle) {
@@ -358,7 +423,7 @@ export async function generatePptx(options, filesDir) {
           h: 0.5,
           fontFace: fBody,
           fontSize: 14,
-          color: palette.sub,
+          color: C.sub,
           fit: 'shrink',
         })
       }
@@ -367,8 +432,8 @@ export async function generatePptx(options, filesDir) {
         y: h * 0.74,
         w: 0.9,
         h: 0.06,
-        fill: { color: palette.accent },
-        line: { color: palette.accent, width: 0 },
+        fill: { color: C.accent },
+        line: { color: C.accent, width: 0 },
       })
       if (deck.author) {
         slide.addText(deck.author, {
@@ -378,16 +443,345 @@ export async function generatePptx(options, filesDir) {
           h: 0.3,
           fontFace: fBody,
           fontSize: 10,
-          color: palette.sub,
+          color: C.sub,
         })
       }
+    } else if (kind === 'practice') {
+      titleBlock(slide, item.title || '随堂练习', item.subtitle)
+      const area = contentArea(item)
+      const questions = (item.bullets || []).map((text) => String(text)).filter((text) => text.trim())
+      const answers = item.body || item.answers || ''
+      const listHeight = answers ? area.h * 0.6 : area.h
+      const rowHeight = listHeight / Math.max(questions.length, 1)
+      questions.forEach((question, questionIndex) => {
+        slide.addText(
+          [
+            { text: `${questionIndex + 1}. `, options: { bold: true, color: C.accent } },
+            { text: question, options: { color: C.ink } },
+          ],
+          {
+            x: area.x,
+            y: area.y + questionIndex * rowHeight,
+            w: area.w,
+            h: rowHeight,
+            fontFace: fBody,
+            fontSize: questions.length > 4 ? 14 : 16,
+            valign: 'middle',
+            fit: 'shrink',
+            lineSpacingMultiple: 1.2,
+          },
+        )
+      })
+      if (answers) {
+        slide.addShape(pptx.ShapeType.rect, {
+          x: area.x,
+          y: area.y + listHeight + 0.08,
+          w: area.w,
+          h: Math.max(0.6, area.h - listHeight - 0.08),
+          fill: { color: C.soft },
+          line: { color: C.soft, width: 0 },
+        })
+        slide.addText(`参考答案：${answers}`, {
+          x: area.x + 0.15,
+          y: area.y + listHeight + 0.16,
+          w: area.w - 0.3,
+          h: Math.max(0.4, area.h - listHeight - 0.24),
+          fontFace: fBody,
+          fontSize: 12,
+          color: C.ink,
+          valign: 'top',
+          fit: 'shrink',
+          lineSpacingMultiple: 1.2,
+        })
+      }
+    } else if (kind === 'card') {
+      titleBlock(slide, item.title || '', item.subtitle)
+      const area = contentArea(item)
+      const cards = (Array.isArray(item.cards) && item.cards.length
+        ? item.cards
+        : (item.bullets || []).map((text) => {
+            const parts = splitBullet(text)
+            return { title: parts?.label || '', text: parts?.body || String(text) }
+          })
+      ).slice(0, 4)
+      const columns = cards.length <= 1 ? 1 : 2
+      const rows = Math.ceil(cards.length / columns) || 1
+      const cellW = area.w / columns
+      const cellH = area.h / rows
+      cards.forEach((card, cardIndex) => {
+        const x = area.x + (cardIndex % columns) * cellW
+        const y = area.y + Math.floor(cardIndex / columns) * cellH
+        slide.addShape(pptx.ShapeType.rect, {
+          x: x + 0.05,
+          y: y + 0.05,
+          w: cellW - 0.2,
+          h: cellH - 0.2,
+          fill: { color: C.soft },
+          line: { color: C.soft, width: 0 },
+        })
+        slide.addShape(pptx.ShapeType.rect, {
+          x: x + 0.05,
+          y: y + 0.05,
+          w: 0.06,
+          h: Math.min(0.7, cellH - 0.3),
+          fill: { color: C.accent },
+          line: { color: C.accent, width: 0 },
+        })
+        slide.addText(String(card.title || ''), {
+          x: x + 0.22,
+          y: y + 0.12,
+          w: cellW - 0.45,
+          h: 0.4,
+          fontFace: fTitle,
+          fontSize: 13,
+          bold: true,
+          color: C.accent,
+          fit: 'shrink',
+        })
+        slide.addText(String(card.text || ''), {
+          x: x + 0.22,
+          y: y + 0.52,
+          w: cellW - 0.45,
+          h: cellH - 0.7,
+          fontFace: fBody,
+          fontSize: 11,
+          color: C.ink,
+          valign: 'top',
+          fit: 'shrink',
+          lineSpacingMultiple: 1.25,
+        })
+      })
+    } else if (kind === 'timeline') {
+      titleBlock(slide, item.title || '时间轴', item.subtitle)
+      const area = contentArea(item)
+      const entries = (Array.isArray(item.items) ? item.items : (item.bullets || []).map((text) => ({ text }))).slice(0, 6)
+      const labelW = Math.min(2.2, area.w * 0.22)
+      const lineX = area.x + labelW + 0.15
+      const textX = lineX + 0.35
+      const textW = area.x + area.w - textX
+      slide.addShape(pptx.ShapeType.line, {
+        x: lineX,
+        y: area.y + 0.15,
+        w: 0,
+        h: Math.max(0.4, area.h - 0.3),
+        line: { color: C.soft, width: 2 },
+      })
+      entries.forEach((entry, entryIndex) => {
+        const rowHeight = area.h / Math.max(entries.length, 1)
+        const centerY = area.y + entryIndex * rowHeight + rowHeight / 2
+        slide.addShape(pptx.ShapeType.ellipse, {
+          x: lineX - 0.09,
+          y: centerY - 0.09,
+          w: 0.18,
+          h: 0.18,
+          fill: { color: C.accent },
+          line: { color: C.accent, width: 0 },
+        })
+        slide.addText(String(entry.label || entry.time || ''), {
+          x: area.x,
+          y: centerY - 0.24,
+          w: labelW,
+          h: 0.48,
+          align: 'right',
+          fontFace: fBody,
+          fontSize: 12,
+          bold: true,
+          color: C.accent,
+          valign: 'middle',
+          fit: 'shrink',
+        })
+        slide.addText(String(entry.text || entry.desc || ''), {
+          x: textX,
+          y: centerY - rowHeight / 2 + 0.05,
+          w: Math.max(1.5, textW),
+          h: rowHeight - 0.1,
+          fontFace: fBody,
+          fontSize: 11,
+          color: C.ink,
+          valign: 'middle',
+          fit: 'shrink',
+          lineSpacingMultiple: 1.15,
+        })
+      })
+    } else if (kind === 'process') {
+      titleBlock(slide, item.title || '流程', item.subtitle)
+      const area = contentArea(item)
+      const steps = (Array.isArray(item.steps) && item.steps.length ? item.steps : item.bullets || []).slice(0, 5)
+      const gap = 0.22
+      const cellW = (area.w - gap * Math.max(steps.length - 1, 0)) / Math.max(steps.length, 1)
+      steps.forEach((step, stepIndex) => {
+        const x = area.x + stepIndex * (cellW + gap)
+        slide.addShape(pptx.ShapeType.rect, {
+          x,
+          y: area.y + 0.35,
+          w: cellW,
+          h: Math.max(1.2, area.h - 0.55),
+          fill: { color: C.soft },
+          line: { color: C.soft, width: 0 },
+        })
+        slide.addShape(pptx.ShapeType.ellipse, {
+          x: x + 0.12,
+          y: area.y + 0.1,
+          w: 0.46,
+          h: 0.46,
+          fill: { color: C.accent },
+          line: { color: C.accent, width: 0 },
+        })
+        slide.addText(String(stepIndex + 1), {
+          x: x + 0.12,
+          y: area.y + 0.1,
+          w: 0.46,
+          h: 0.46,
+          align: 'center',
+          valign: 'middle',
+          fontFace: fBody,
+          fontSize: 13,
+          bold: true,
+          color: onColor(C.accent),
+        })
+        slide.addText(String(step), {
+          x: x + 0.14,
+          y: area.y + 0.72,
+          w: cellW - 0.28,
+          h: Math.max(0.6, area.h - 1.05),
+          fontFace: fBody,
+          fontSize: 12,
+          color: C.ink,
+          valign: 'top',
+          fit: 'shrink',
+          lineSpacingMultiple: 1.25,
+        })
+      })
+    } else if (kind === 'compare') {
+      titleBlock(slide, item.title || '对比', item.subtitle)
+      const area = contentArea(item)
+      const columnW = (area.w - 0.3) / 2
+      const columns = [
+        { data: item.left || {}, x: area.x },
+        { data: item.right || {}, x: area.x + columnW + 0.3 },
+      ]
+      columns.forEach((column) => {
+        const data = column.data || {}
+        slide.addShape(pptx.ShapeType.rect, {
+          x: column.x,
+          y: area.y,
+          w: columnW,
+          h: 0.5,
+          fill: { color: C.accent },
+          line: { color: C.accent, width: 0 },
+        })
+        slide.addText(String(data.title || ''), {
+          x: column.x + 0.12,
+          y: area.y,
+          w: columnW - 0.24,
+          h: 0.5,
+          fontFace: fTitle,
+          fontSize: 14,
+          bold: true,
+          color: onColor(C.accent),
+          valign: 'middle',
+          fit: 'shrink',
+        })
+        slide.addShape(pptx.ShapeType.rect, {
+          x: column.x,
+          y: area.y + 0.5,
+          w: columnW,
+          h: Math.max(0.8, area.h - 0.5),
+          fill: { color: C.soft },
+          line: { color: C.soft, width: 0 },
+        })
+        const lines = (data.bullets || []).map((text) => String(text))
+        const rowHeight = Math.max(0.4, (area.h - 0.9) / Math.max(lines.length, 1))
+        lines.forEach((line, lineIndex) => {
+          slide.addText(`• ${line}`, {
+            x: column.x + 0.14,
+            y: area.y + 0.62 + lineIndex * rowHeight,
+            w: columnW - 0.28,
+            h: rowHeight,
+            fontFace: fBody,
+            fontSize: 12,
+            color: C.ink,
+            valign: 'middle',
+            fit: 'shrink',
+          })
+        })
+      })
+    } else if (kind === 'table') {
+      titleBlock(slide, item.title || '', item.subtitle)
+      const area = contentArea(item)
+      const table = item.table || {}
+      const headers = (table.headers || []).map((text) => String(text))
+      const rows = (table.rows || []).map((row) => (Array.isArray(row) ? row.map((cell) => String(cell)) : [String(row)]))
+      const data = [headers, ...rows].filter((row) => row.length).map((row, rowIndex) =>
+        row.map((cell) => ({
+          text: cell,
+          options: {
+            fontFace: fBody,
+            fontSize: rows.length > 6 ? 10 : 12,
+            color: rowIndex === 0 ? onColor(C.accent) : C.ink,
+            bold: rowIndex === 0,
+            fill: { color: rowIndex === 0 ? C.accent : rowIndex % 2 ? C.soft : C.bg },
+            align: 'left',
+            valign: 'middle',
+          },
+        })),
+      )
+      if (data.length) {
+        slide.addTable(data, {
+          x: area.x,
+          y: area.y,
+          w: area.w,
+          border: { type: 'solid', color: C.soft, pt: 1 },
+          autoPage: false,
+        })
+      }
+    } else if (kind === 'chart') {
+      titleBlock(slide, item.title || '', item.subtitle)
+      const area = contentArea(item)
+      const chart = item.chart || {}
+      const labels = (chart.categories || []).map((text) => String(text))
+      const rawSeries = Array.isArray(chart.series) && chart.series.length
+        ? chart.series
+        : [{ name: item.title || '数据', values: chart.values || [] }]
+      const series = rawSeries.map((entry) => ({
+        name: String(entry.name || '数据'),
+        labels,
+        values: (entry.values || []).map((value) => {
+          const number = Number(value)
+          return Number.isFinite(number) ? number : 0
+        }),
+      }))
+      const typeMap = {
+        bar: pptx.ChartType.bar,
+        barH: pptx.ChartType.bar,
+        line: pptx.ChartType.line,
+        pie: pptx.ChartType.pie,
+        doughnut: pptx.ChartType.doughnut,
+      }
+      const chartType = typeMap[chart.type] || pptx.ChartType.bar
+      slide.addChart(chartType, series, {
+        x: area.x,
+        y: area.y,
+        w: area.w,
+        h: area.h,
+        barDir: chart.type === 'barH' ? 'bar' : 'col',
+        showLegend: series.length > 1,
+        legendPos: 'b',
+        showTitle: false,
+        catAxisLabelFontSize: 10,
+        valAxisLabelFontSize: 10,
+        dataLabelFontSize: 10,
+        chartColors: [C.accent, C.sub, C.ink, C.soft],
+      })
     } else {
       titleBlock(slide, item.title || '', item.subtitle)
       const bullets = Array.isArray(item.bullets)
         ? item.bullets.map((text) => String(text)).filter((text) => text.trim())
         : []
-      const top = titleY + (item.subtitle ? 1.25 : 1.05)
-      const area = h - top - 0.8
+      const top = tplBody ? tplBody.y / CM : titleY + (item.subtitle ? 1.25 : 1.05)
+      const bodyX = tplBody ? tplBody.x / CM : margin
+      const bodyW = tplBody ? Math.min(w - bodyX - 0.3, tplBody.w / CM) : w - margin * 2
+      const area = tplBody ? Math.min(h - top - 0.6, tplBody.h / CM) : h - top - 0.8
       if (bullets.length) {
         const sizeFont = autoFontSize(bullets, area)
         const runs = []
@@ -395,12 +789,12 @@ export async function generatePptx(options, filesDir) {
           const parts = bulletRuns(text, {
             fontFace: fBody,
             fontSize: sizeFont,
-            color: palette.ink,
+            color: C.ink,
             breakLine: true,
           })
           if (!parts) continue
           runs.push([
-            { text: '•  ', options: { ...parts[0].options, bold: false, color: palette.accent } },
+            { text: '•  ', options: { ...parts[0].options, bold: false, color: C.accent } },
             ...parts.map((run, runIndex) => ({
               text: run.text,
               options: { ...run.options, breakLine: runIndex === parts.length - 1 },
@@ -410,13 +804,13 @@ export async function generatePptx(options, filesDir) {
         const flat = runs.flat()
         if (flat.length) {
           slide.addText(flat, {
-            x: margin,
+            x: bodyX,
             y: top,
-            w: w - margin * 2,
+            w: bodyW,
             h: area,
             fontFace: fBody,
             fontSize: sizeFont,
-            color: palette.ink,
+            color: C.ink,
             valign: 'top',
             fit: 'shrink',
             paraSpaceAfter: sizeFont * 0.45,
@@ -425,13 +819,13 @@ export async function generatePptx(options, filesDir) {
         }
       } else if (item.body) {
         slide.addText(String(item.body), {
-          x: margin,
+          x: bodyX,
           y: top,
-          w: w - margin * 2,
+          w: bodyW,
           h: area,
           fontFace: fBody,
           fontSize: 16,
-          color: palette.ink,
+          color: C.ink,
           valign: 'top',
           fit: 'shrink',
           lineSpacingMultiple: 1.25,

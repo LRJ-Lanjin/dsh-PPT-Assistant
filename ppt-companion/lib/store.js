@@ -110,6 +110,8 @@ export const DEFAULT_PREFERENCES = {
   autoPersonal: true,
   autoHistory: true,
   updateUrl: '',
+  templateFile: '',
+  useTemplate: true,
 }
 
 const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
@@ -284,6 +286,12 @@ function validatePreferences(patch) {
   }
   if (patch.autoPersonal !== undefined) out.autoPersonal = patch.autoPersonal !== false
   if (patch.autoHistory !== undefined) out.autoHistory = patch.autoHistory !== false
+  if (patch.templateFile !== undefined) {
+    const name = String(patch.templateFile || '').trim()
+    if (name && !/\.(pptx|png|jpg|jpeg|webp)$/i.test(name)) throw new Error('模板只支持 .pptx 或图片')
+    out.templateFile = name
+  }
+  if (patch.useTemplate !== undefined) out.useTemplate = patch.useTemplate !== false
   if (patch.updateUrl !== undefined) {
     const url = String(patch.updateUrl || '').trim()
     if (url && !/^https?:\/\//i.test(url)) throw new Error('更新地址必须是 http(s) 链接')

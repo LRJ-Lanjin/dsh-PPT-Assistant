@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.4.1'
+    const APP_VERSION = '0.5.0'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
@@ -139,6 +139,17 @@ window.__ModuleLoader__.load({
           styles: '视觉风格',
           defaultStyle: '默认风格',
           depth: '交付深度',
+          template: '参考模板',
+          templateHint: '上传 .pptx 或图片，生成时套用它的配色、字体与版式',
+          templateNone: '不使用模板',
+          templateRefresh: '刷新',
+          templateEmpty: '还没有模板文件，去「记忆」页上传 .pptx 或图片',
+          templatePptx: 'PPTX 模板',
+          templateImage: '图片取色',
+          templateSize: '尺寸 {w}×{h} cm',
+          templateFonts: '字体 {title} / {body}',
+          templateLayout: '含版式结构',
+          templateUse: '生成时套用这个模板',
           font: '字体方案',
           fontHint: '文学方案适合语文/文学课件：宋体标题 + 楷体引文。',
           reasoning: '中文思考',
@@ -343,6 +354,17 @@ window.__ModuleLoader__.load({
           styles: 'Visual styles',
           defaultStyle: 'Default style',
           depth: 'Deliverable',
+          template: 'Reference template',
+          templateHint: 'Upload a .pptx or image; its colors, fonts and layout are reused',
+          templateNone: 'No template',
+          templateRefresh: 'Refresh',
+          templateEmpty: 'No template yet — upload a .pptx or image in Memory',
+          templatePptx: 'PPTX template',
+          templateImage: 'Colors from image',
+          templateSize: 'Size {w}×{h} cm',
+          templateFonts: 'Fonts {title} / {body}',
+          templateLayout: 'layout included',
+          templateUse: 'Apply this template when generating',
           font: 'Font set',
           fontHint: 'Literary suits Chinese-language decks: 宋体 headings, 楷体 quotes.',
           reasoning: 'Chinese reasoning',
@@ -706,6 +728,9 @@ window.__ModuleLoader__.load({
 .pptc-avatarBtn:hover .pptc-avatarBadge{opacity:1;transform:translateY(0)}
 .pptc-avatarBadge{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,4px);white-space:nowrap;font-size:10.5px;padding:1px 8px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:#fff;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;box-shadow:0 4px 10px -6px var(--dsw-alias-brand-primary)}
 .pptc-updateResult{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--pptc-edge);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent);font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.pptc-templatePreview{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--pptc-edge);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 45%,transparent);display:flex;flex-direction:column;gap:6px}
+.pptc-swatches{display:flex;gap:6px;flex-wrap:wrap}
+.pptc-swatch{width:22px;height:22px;border-radius:6px;border:1px solid var(--pptc-edge);display:inline-block}
 @media (max-width: 560px){
   .pptc-root{padding:14px 14px 40px}
   .pptc-head{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
@@ -2090,6 +2115,149 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function TemplateCard({ draft, patch, t, notify }) {
+      const [items, setItems] = useState([])
+      const [analysis, setAnalysis] = useState(null)
+      const [busy, setBusy] = useState(false)
+
+      useEffect(() => {
+        api('/templates')
+          .then((data) => setItems((data && data.items) || []))
+          .catch(() => setItems([]))
+      }, [])
+
+      useEffect(() => {
+        let alive = true
+        if (!draft.templateFile) {
+          setAnalysis(null)
+          return () => {
+            alive = false
+          }
+        }
+        setBusy(true)
+        api('/templates/analyze', { name: draft.templateFile })
+          .then((data) => {
+            if (alive) setAnalysis(data)
+          })
+          .catch((err) => {
+            if (alive) {
+              setAnalysis(null)
+              notify(err.message)
+            }
+          })
+          .finally(() => {
+            if (alive) setBusy(false)
+          })
+        return () => {
+          alive = false
+        }
+      }, [draft.templateFile])
+
+      const swatches =
+        analysis && analysis.kind === 'pptx'
+          ? ['lt1', 'dk1', 'accent1', 'accent2', 'accent3']
+              .map((key) => analysis.colors && analysis.colors[key])
+              .filter(Boolean)
+          : (analysis && analysis.palette) || []
+
+      return h(
+        'div',
+        { className: 'pptc-field' },
+        h(
+          'div',
+          { className: 'pptc-fieldhead' },
+          h('span', { className: 'pptc-label' }, t('prefs.template')),
+          h('span', { className: 'pptc-muted', style: { fontSize: 12 } }, t('prefs.templateHint')),
+        ),
+        h(
+          'div',
+          { className: 'pptc-row', style: { gap: 8, flexWrap: 'wrap' } },
+          h(
+            'select',
+            {
+              className: 'pptc-input',
+              style: { flex: '1 1 220px' },
+              value: draft.templateFile || '',
+              onChange: (event) =>
+                patch({
+                  ...draft,
+                  templateFile: event.target.value,
+                  useTemplate: Boolean(event.target.value),
+                }),
+            },
+            h('option', { value: '' }, t('prefs.templateNone')),
+            items.map((item) => h('option', { key: item.name, value: item.name }, item.label)),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pptc-btn',
+              onClick: () => {
+                setBusy(true)
+                api('/templates')
+                  .then((data) => setItems((data && data.items) || []))
+                  .catch((err) => notify(err.message))
+                  .finally(() => setBusy(false))
+              },
+            },
+            busy ? '…' : t('prefs.templateRefresh'),
+          ),
+        ),
+        items.length === 0
+          ? h('div', { className: 'pptc-muted', style: { fontSize: 12, marginTop: 6 } }, t('prefs.templateEmpty'))
+          : null,
+        analysis
+          ? h(
+              'div',
+              { className: 'pptc-templatePreview' },
+              swatches.length
+                ? h(
+                    'div',
+                    { className: 'pptc-swatches' },
+                    swatches.map((color) =>
+                      h('span', {
+                        key: color,
+                        className: 'pptc-swatch',
+                        style: { background: color.startsWith('#') ? color : `#${color}` },
+                        title: color,
+                      }),
+                    ),
+                  )
+                : null,
+              h(
+                'div',
+                { className: 'pptc-muted', style: { fontSize: 12 } },
+                [
+                  analysis.kind === 'pptx' ? t('prefs.templatePptx') : t('prefs.templateImage'),
+                  analysis.size && analysis.size.widthCm
+                    ? t('prefs.templateSize', { w: analysis.size.widthCm, h: analysis.size.heightCm })
+                    : '',
+                  analysis.fonts ? t('prefs.templateFonts', { title: analysis.fonts.title || '—', body: analysis.fonts.body || '—' }) : '',
+                  analysis.layout && analysis.layout.title ? t('prefs.templateLayout') : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ),
+            )
+          : null,
+        h(
+          'div',
+          { className: 'pptc-row', style: { marginTop: 8 } },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pptc-chip',
+              'data-on': draft.useTemplate !== false ? 'true' : 'false',
+              onClick: () => patch({ ...draft, useTemplate: draft.useTemplate === false }),
+            },
+            t('prefs.templateUse'),
+          ),
+        ),
+      )
+    }
+
     function PreferencesTab({ state, t, reload, notify }) {
       const [draft, setDraft] = useState(state.preferences)
       const [dirty, setDirty] = useState(false)
@@ -2212,6 +2380,7 @@ window.__ModuleLoader__.load({
               }),
             ),
           ),
+          h(TemplateCard, { draft, patch, t, notify }),
           h(
             'div',
             { className: 'pptc-field' },
