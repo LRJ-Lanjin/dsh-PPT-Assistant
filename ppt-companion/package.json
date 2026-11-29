@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-ppt-assistant",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "给 DeepSeek Harness 的 PPT 插件：记得你的偏好和过往，一句话出 .pptx。",

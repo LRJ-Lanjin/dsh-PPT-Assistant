@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.5.0'
+    const APP_VERSION = '0.5.1'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
@@ -53,7 +53,27 @@ window.__ModuleLoader__.load({
         pageTitle: 'dsh-PPT-Assistant',
         pageSub: 'dsh-PPT-Assistant · 锁定人格 · 长期记忆 · 偏好提示词，一句话产出 .pptx。',
         loading: '正在读取…',
-        tabs: { persona: '人格', memory: '记忆', prefs: '偏好', guide: '指南', settings: '设置' },
+        tabs: { persona: '人格', memory: '记忆', deck: '作品', prefs: '偏好', guide: '指南', settings: '设置' },
+        deck: {
+          title: '当前作品',
+          empty: '还没有生成过作品。先在对话里让我做一份 PPT，这里就会出现它的每一页，可以直接改。',
+          pages: '页面',
+          revision: '第 {n} 版',
+          meta: '共 {pages} 页（含封面） · 最近更新 {time}',
+          edit: '编辑',
+          collapse: '收起',
+          delete: '删除',
+          deleted: '已删除该页并重新生成',
+          untitled: '（无标题）',
+          fieldTitle: '标题',
+          fieldBullets: '要点（每行一条）',
+          fieldExtra: '其它字段（JSON，可改表格/图表/卡片等）',
+          fieldNote: '演讲备注',
+          save: '保存并重新生成',
+          cancel: '取消',
+          saved: '已更新并重新生成',
+          jsonError: '“其它字段”不是合法 JSON',
+        },
         wizardTitle: '初始设置 · 第 {n} / {total} 题',
         welcomeTitle: '先认识一下',
         welcomeBody:
@@ -270,7 +290,27 @@ window.__ModuleLoader__.load({
         pageTitle: 'PPT Creative Partner',
         pageSub: 'Locked persona, long-term memory, preference-aware prompts, and one-sentence .pptx.',
         loading: 'Loading…',
-        tabs: { persona: 'Persona', memory: 'Memory', prefs: 'Preferences', guide: 'Guide', settings: 'Settings' },
+        tabs: { persona: 'Persona', memory: 'Memory', deck: 'Deck', prefs: 'Preferences', guide: 'Guide', settings: 'Settings' },
+        deck: {
+          title: 'Current deck',
+          empty: 'No deck yet. Generate one in chat and its pages will show up here for editing.',
+          pages: 'Pages',
+          revision: 'Revision {n}',
+          meta: '{pages} pages incl. cover · updated {time}',
+          edit: 'Edit',
+          collapse: 'Collapse',
+          delete: 'Delete',
+          deleted: 'Page deleted and deck regenerated',
+          untitled: '(untitled)',
+          fieldTitle: 'Title',
+          fieldBullets: 'Bullets (one per line)',
+          fieldExtra: 'Other fields (JSON: table / chart / cards…)',
+          fieldNote: 'Speaker notes',
+          save: 'Save and regenerate',
+          cancel: 'Cancel',
+          saved: 'Updated and regenerated',
+          jsonError: '“Other fields” is not valid JSON',
+        },
         wizardTitle: 'Setup · Question {n} / {total}',
         welcomeTitle: 'Let’s get acquainted',
         welcomeBody:
@@ -731,6 +771,11 @@ window.__ModuleLoader__.load({
 .pptc-templatePreview{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--pptc-edge);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 45%,transparent);display:flex;flex-direction:column;gap:6px}
 .pptc-swatches{display:flex;gap:6px;flex-wrap:wrap}
 .pptc-swatch{width:22px;height:22px;border-radius:6px;border:1px solid var(--pptc-edge);display:inline-block}
+.pptc-deckRow{border:1px solid var(--pptc-edge);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 40%,transparent)}
+.pptc-deckRow[data-open="true"]{border-color:var(--dsw-alias-brand-primary)}
+.pptc-deckHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pptc-deckTitle{flex:1 1 140px;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pptc-deckEditor{margin-top:10px;display:flex;flex-direction:column;gap:10px}
 @media (max-width: 560px){
   .pptc-root{padding:14px 14px 40px}
   .pptc-head{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
@@ -2630,6 +2675,223 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function DeckTab({ state, t, reload, notify }) {
+      const deck = state.deck
+      const [editing, setEditing] = useState(-1)
+      const [title, setTitle] = useState('')
+      const [bullets, setBullets] = useState('')
+      const [extra, setExtra] = useState('')
+      const [note, setNote] = useState('')
+      const [busy, setBusy] = useState(false)
+
+      if (!deck) {
+        return h(
+          'div',
+          { className: 'pptc-card' },
+          h('div', { className: 'pptc-cardhead' }, h('span', { className: 'pptc-cardtitle' }, t('deck.title'))),
+          h('div', { className: 'pptc-muted' }, t('deck.empty')),
+        )
+      }
+
+      const slides = deck.slides || []
+      const open = (index) => {
+        const slide = slides[index] || {}
+        const raw = { ...slide }
+        delete raw.kind
+        delete raw.title
+        delete raw.subtitle
+        delete raw.note
+        setEditing(index)
+        setTitle(slide.title || '')
+        setBullets((slide.bullets || []).join('\n'))
+        setNote(slide.note || '')
+        setExtra(JSON.stringify(raw, null, 2))
+      }
+
+      const save = async () => {
+        let parsed
+        try {
+          parsed = extra.trim() ? JSON.parse(extra) : {}
+        } catch {
+          notify(t('deck.jsonError'))
+          return
+        }
+        setBusy(true)
+        try {
+          const data = await api('/deck/revise', {
+            page: editing + 1,
+            changes: {
+              ...parsed,
+              title,
+              bullets: bullets.split('\n').map((line) => line.trim()).filter(Boolean),
+              note,
+            },
+          })
+          notify(t('deck.saved'), 'ok')
+          if (data) {
+            setEditing(-1)
+            await reload()
+          }
+        } catch (err) {
+          notify(err.message)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const remove = async (index) => {
+        setBusy(true)
+        try {
+          await api('/deck/revise', { page: index + 1, op: 'delete', changes: {} })
+          notify(t('deck.deleted'), 'ok')
+          await reload()
+        } catch (err) {
+          notify(err.message)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      return h(
+        'div',
+        null,
+        h(
+          'div',
+          { className: 'pptc-card' },
+          h(
+            'div',
+            { className: 'pptc-cardhead' },
+            h('span', { className: 'pptc-cardtitle' }, deck.title || '—'),
+            h('span', { className: 'pptc-tag' }, t('deck.revision', { n: deck.revision || 1 })),
+          ),
+          h(
+            'div',
+            { className: 'pptc-muted', style: { fontSize: 12 } },
+            t('deck.meta', {
+              pages: slides.length + 1,
+              time: formatDay(deck.updatedAt || deck.createdAt),
+            }),
+          ),
+          deck.fileName
+            ? h(
+                'div',
+                { style: { marginTop: 8 } },
+                h(
+                  'a',
+                  {
+                    className: 'pptc-link',
+                    href: `/api/ppt-companion/files/${encodeURIComponent(deck.fileName)}`,
+                    target: '_blank',
+                    rel: 'noreferrer',
+                  },
+                  deck.fileName,
+                ),
+              )
+            : null,
+        ),
+        h(
+          'div',
+          { className: 'pptc-card' },
+          h('div', { className: 'pptc-cardhead' }, h('span', { className: 'pptc-cardtitle' }, t('deck.pages'))),
+          slides.map((slide, index) =>
+            h(
+              'div',
+              { className: 'pptc-deckRow', key: index, 'data-open': editing === index ? 'true' : 'false' },
+              h(
+                'div',
+                { className: 'pptc-deckHead' },
+                h('span', { className: 'pptc-mono' }, String(index + 1).padStart(2, '0')),
+                h('span', { className: 'pptc-deckTitle' }, slide.title || t('deck.untitled')),
+                h('span', { className: 'pptc-badge', 'data-kind': 'note' }, slide.kind || 'content'),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pptc-btn pptc-btn-ghost pptc-btnSm',
+                    onClick: () => (editing === index ? setEditing(-1) : open(index)),
+                  },
+                  editing === index ? t('deck.collapse') : t('deck.edit'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pptc-btn pptc-btn-ghost pptc-btnSm pptc-btn-danger',
+                    disabled: busy,
+                    onClick: () => remove(index),
+                  },
+                  t('deck.delete'),
+                ),
+              ),
+              editing === index
+                ? h(
+                    'div',
+                    { className: 'pptc-deckEditor' },
+                    h(
+                      'div',
+                      { className: 'pptc-field' },
+                      h('span', { className: 'pptc-label' }, t('deck.fieldTitle')),
+                      h('input', {
+                        className: 'pptc-input',
+                        value: title,
+                        onChange: (event) => setTitle(event.target.value),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'pptc-field' },
+                      h('span', { className: 'pptc-label' }, t('deck.fieldBullets')),
+                      h('textarea', {
+                        className: 'pptc-input',
+                        rows: 4,
+                        value: bullets,
+                        onChange: (event) => setBullets(event.target.value),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'pptc-field' },
+                      h('span', { className: 'pptc-label' }, t('deck.fieldExtra')),
+                      h('textarea', {
+                        className: 'pptc-input pptc-mono',
+                        rows: 6,
+                        value: extra,
+                        onChange: (event) => setExtra(event.target.value),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'pptc-field' },
+                      h('span', { className: 'pptc-label' }, t('deck.fieldNote')),
+                      h('textarea', {
+                        className: 'pptc-input',
+                        rows: 3,
+                        value: note,
+                        onChange: (event) => setNote(event.target.value),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'pptc-row' },
+                      h(
+                        'button',
+                        { type: 'button', className: 'pptc-btn pptc-btn-primary', disabled: busy, onClick: save },
+                        busy ? '…' : t('deck.save'),
+                      ),
+                      h(
+                        'button',
+                        { type: 'button', className: 'pptc-btn pptc-btn-ghost', onClick: () => setEditing(-1) },
+                        t('deck.cancel'),
+                      ),
+                    ),
+                  )
+                : null,
+            ),
+          ),
+        ),
+      )
+    }
+
     function SettingsTab({ state, t, reload, notify }) {
       const [preview, setPreview] = useState('')
       const [busy, setBusy] = useState(false)
@@ -2830,7 +3092,7 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const tabs = ['persona', 'memory', 'prefs', 'guide', 'settings']
+      const tabs = ['persona', 'memory', 'deck', 'prefs', 'guide', 'settings']
       return h(
         'div',
         { className: 'pptc-root' },
@@ -2876,6 +3138,8 @@ window.__ModuleLoader__.load({
             ? h(PersonaTab, { state, t, reload: load, notify })
             : tab === 'memory'
               ? h(MemoryTab, { state, t, reload: load, notify })
+              : tab === 'deck'
+                ? h(DeckTab, { state, t, reload: load, notify })
               : tab === 'prefs'
                 ? h(PreferencesTab, { state, t, reload: load, notify })
                 : tab === 'guide'

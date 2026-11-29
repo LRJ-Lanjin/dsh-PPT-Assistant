@@ -212,6 +212,16 @@ const snapshot = {
   history: [
     { id: 'h1', field: 'pages', from: { mode: 'range', min: 8, max: 12 }, to: { mode: 'exact', count: 12 }, at: 1795875697341 },
   ],
+  deck: {
+    title: '测试作品',
+    slides: [
+      { kind: 'content', title: '第一页', bullets: ['要点：甲'], note: '' },
+      { kind: 'table', title: '第二页', table: { headers: ['a'], rows: [['1']] }, note: '' },
+    ],
+    revision: 2,
+    updatedAt: 1795875697341,
+    fileName: 'demo.pptx',
+  },
 }
 
 for (const [tab, markers] of [
@@ -219,7 +229,8 @@ for (const [tab, markers] of [
   ['memory', ['手动记一条', '具体一页', '参考']],
   ['prefs', ['页数', '页面尺寸', '字体方案', '中文思考', '保存偏好']],
   ['guide', ['新手上路', '常见问题']],
-  ['settings', ['重置人格', '提示词预览', '存储格式', '检查更新', '关于本项目', 'V0.5.0']],
+  ['settings', ['重置人格', '提示词预览', '存储格式', '检查更新', '关于本项目', 'V0.5.1']],
+  ['deck', ['测试作品', '第一页', '第二页', '第 2 版', '编辑', '删除']],
 ]) {
   test(`设置页 ${tab} 分页可渲染`, async () => {
     const { react, page } = await loadClient()

@@ -225,3 +225,42 @@ test('模板列表与解析接口', async () => {
   assert.equal(missing.status, 404)
   assert.equal(saved.name, '我的模板.pptx')
 })
+
+test('作品接口：保存、修订、清空', async () => {
+  const { store, handler } = await fixture()
+  await store.setDeck({
+    title: '测试作品',
+    subtitle: '',
+    author: '',
+    style: 'business',
+    fontSet: 'modern',
+    pageSize: { preset: '16:9', widthCm: 33.87, heightCm: 19.05 },
+    theme: null,
+    slides: [
+      { kind: 'content', title: '第一页', bullets: ['要点：甲'], note: '' },
+      { kind: 'content', title: '第二页', bullets: ['要点：乙'], note: '' },
+    ],
+    revision: 1,
+  })
+
+  const before = await call(handler, 'GET', '/api/ppt-companion/deck')
+  assert.equal(before.status, 200)
+  assert.equal(before.json.data.deck.slides.length, 2)
+
+  const revised = await call(handler, 'POST', '/api/ppt-companion/deck/revise', {
+    page: 2,
+    changes: { title: '改后的第二页', bullets: ['新要点'] },
+  })
+  assert.equal(revised.status, 200)
+  assert.equal(revised.json.data.index, 1)
+  assert.equal(revised.json.data.state.deck.slides[1].title, '改后的第二页')
+  assert.equal(revised.json.data.state.deck.revision, 2)
+  assert.ok(revised.json.data.fileName.endsWith('.pptx'))
+
+  const cleared = await call(handler, 'POST', '/api/ppt-companion/deck/clear', {})
+  assert.equal(cleared.status, 200)
+  assert.equal(cleared.json.data.deck, null)
+
+  const bad = await call(handler, 'POST', '/api/ppt-companion/deck/revise', { page: 9, changes: {} })
+  assert.equal(bad.status, 400)
+})

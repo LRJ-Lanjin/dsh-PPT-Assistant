@@ -183,5 +183,21 @@ export function buildPrompt(state) {
     lines.push('- 当前设置要求不生成文件，只交付文字内容，直到用户在设置里改成「直接生成 .pptx」。')
   }
 
+  const deck = state.deck
+  if (deck && Array.isArray(deck.slides) && deck.slides.length) {
+    lines.push('')
+    lines.push('### 当前作品')
+    lines.push(
+      `《${deck.title}》 共 ${deck.slides.length + 1} 页（含封面），第 ${deck.revision || 1} 次修订，最近更新 ${new Date(deck.updatedAt || deck.createdAt || Date.now()).toLocaleString('zh-CN')}。`,
+    )
+    lines.push('正文页：')
+    deck.slides.forEach((slide, index) => {
+      lines.push(`${index + 1}. ${slide.title || '（无标题）'}（${slide.kind || 'content'}）`)
+    })
+    lines.push(
+      '- 用户说「改第 N 页 / 换掉第 N 页的某条 / 删掉第 N 页 / 加一页…」时，直接调用 ppt_revise，把要改的字段写进 changes，不要重新收集全部内容。',
+    )
+  }
+
   return lines.join('\n')
 }

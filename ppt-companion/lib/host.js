@@ -3,6 +3,8 @@ import path from 'node:path'
 import { FONT_SETS, MEMORY_KINDS, PAGE_PRESETS, Store, STYLES, dataRoot } from './store.js'
 import { buildPrompt } from './prompt.js'
 import { generatePptx, MIN_CM, MAX_CM } from './generate.js'
+import { SLIDE_KINDS, normalizeSlides } from './slides.js'
+import { reviseDeck } from './deck.js'
 import { analyzeTemplate } from './template.js'
 import { registerRoutes } from './api.js'
 
@@ -14,86 +16,22 @@ function textBlock(text) {
   return [{ type: 'text', text }]
 }
 
-const SLIDE_KINDS = [
-  'content',
-  'section',
-  'quote',
-  'stats',
-  'closing',
-  'practice',
-  'card',
-  'timeline',
-  'process',
-  'compare',
-  'table',
-  'chart',
-]
-
-function stringList(value) {
-  return Array.isArray(value) ? value.map((item) => String(item)) : []
+async function deliverToWorkspace(ctx, exec, filePath, fileName) {
+  const workingDirectory = ctx.get('workingDirectory')
+  if (!workingDirectory || !exec?.agent) return ''
+  try {
+    const cwd = await workingDirectory.ensure(exec.agent, exec.signal)
+    if (!cwd) return ''
+    const targetDir = path.join(cwd, 'PPT成品')
+    await fs.mkdir(targetDir, { recursive: true })
+    const target = path.join(targetDir, fileName)
+    await fs.copyFile(filePath, target)
+    return target
+  } catch {
+    return ''
+  }
 }
 
-function pairs(value) {
-  return Array.isArray(value)
-    ? value
-        .filter((item) => item && typeof item === 'object')
-        .map((item) => ({
-          title: String(item.title || ''),
-          text: String(item.text || ''),
-          label: String(item.label || ''),
-          q: String(item.q || ''),
-          a: String(item.a || ''),
-        }))
-    : []
-}
-
-function normalizeSlides(input) {
-  if (!Array.isArray(input)) return []
-  return input
-    .filter((item) => item && typeof item === 'object')
-    .map((item) => ({
-      kind: SLIDE_KINDS.includes(item.kind) ? item.kind : 'content',
-      title: String(item.title || ''),
-      subtitle: item.subtitle ? String(item.subtitle) : '',
-      body: item.body ? String(item.body) : '',
-      bullets: stringList(item.bullets),
-      stats: Array.isArray(item.stats)
-        ? item.stats
-            .filter((stat) => stat && typeof stat === 'object')
-            .map((stat) => ({ value: String(stat.value ?? ''), label: String(stat.label ?? '') }))
-        : [],
-      cards: pairs(item.cards),
-      items: pairs(item.items),
-      steps: stringList(item.steps),
-      left: item.left && typeof item.left === 'object'
-        ? { title: String(item.left.title || ''), bullets: stringList(item.left.bullets) }
-        : null,
-      right: item.right && typeof item.right === 'object'
-        ? { title: String(item.right.title || ''), bullets: stringList(item.right.bullets) }
-        : null,
-      table: item.table && typeof item.table === 'object'
-        ? {
-            headers: stringList(item.table.headers),
-            rows: Array.isArray(item.table.rows)
-              ? item.table.rows.map((row) => (Array.isArray(row) ? row.map((cell) => String(cell)) : [String(row)]))
-              : [],
-          }
-        : null,
-      chart: item.chart && typeof item.chart === 'object'
-        ? {
-            type: ['bar', 'barH', 'line', 'pie', 'doughnut'].includes(item.chart.type) ? item.chart.type : 'bar',
-            categories: stringList(item.chart.categories),
-            series: Array.isArray(item.chart.series)
-              ? item.chart.series
-                  .filter((entry) => entry && typeof entry === 'object')
-                  .map((entry) => ({ name: String(entry.name || ''), values: Array.isArray(entry.values) ? entry.values : [] }))
-              : [],
-          }
-        : null,
-      quote: item.quote ? String(item.quote) : '',
-      note: item.note ? String(item.note) : '',
-    }))
-}
 
 function formatDay(timestamp) {
   const date = new Date(timestamp)
@@ -105,6 +43,109 @@ function clampCm(value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return undefined
   return Math.min(MAX_CM, Math.max(MIN_CM, Math.round(number * 100) / 100))
+}
+
+
+function createReviseTool(ctx, store, filesDir) {
+  return {
+    name: 'ppt_revise',
+    description:
+      '只改当前作品的某一页字段并重新生成整份文件，用于「第 3 页第二个要点换成…」这类修订。没有当前作品时先用 ppt_generate 生成。',
+    parameters: {
+      type: 'object',
+      properties: {
+        page: {
+          type: 'number',
+          description: '正文页序号（从 1 开始，不含封面）；新增页时可省略',
+        },
+        op: {
+          type: 'string',
+          enum: ['update', 'delete', 'add'],
+          description: 'update=改这一页（默认），delete=删除这一页，add=在末尾新增一页',
+        },
+        changes: {
+          type: 'object',
+          description: '只写要改的字段；新增页时等同于新页内容',
+          properties: {
+            kind: { type: 'string', enum: SLIDE_KINDS, description: '页型，不填则沿用原页型' },
+            title: { type: 'string' },
+            subtitle: { type: 'string' },
+            bullets: { type: 'array', items: { type: 'string' } },
+            body: { type: 'string' },
+            cards: { type: 'array', items: { type: 'object' } },
+            items: { type: 'array', items: { type: 'object' } },
+            steps: { type: 'array', items: { type: 'string' } },
+            left: { type: 'object' },
+            right: { type: 'object' },
+            table: { type: 'object' },
+            chart: { type: 'object' },
+            note: { type: 'string', description: '演讲者备注' },
+          },
+        },
+        instruction: { type: 'string', description: '用户原话，便于回执' },
+      },
+      required: ['changes'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          fileName: { type: 'string' },
+          filePath: { type: 'string' },
+          downloadUrl: { type: 'string' },
+          slideCount: { type: 'number' },
+          message: { type: 'string' },
+        },
+      },
+      render(args, value) {
+        return textBlock(String(value?.message || '已更新演示文稿。'))
+      },
+    },
+    async execute(args, exec) {
+      const input = args || {}
+      const deck = store.read().deck
+      const { slides, result, op, index } = await reviseDeck(deck, input, filesDir)
+      const workspaceFile = await deliverToWorkspace(ctx, exec, result.filePath, result.fileName)
+      const downloadUrl = `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`
+      try {
+        await store.setDeck({
+          ...deck,
+          slides,
+          fileName: result.fileName,
+          filePath: result.filePath,
+          workspaceFile,
+          updatedAt: Date.now(),
+          revision: (Number(deck.revision) || 1) + 1,
+        })
+      } catch {
+        /* 保存失败不影响本次交付 */
+      }
+      const outline = result.summary
+        .slice(1)
+        .map((item) => `${item.index - 1}. ${item.title}`)
+        .join('\n')
+      const action =
+        op === 'delete'
+          ? `已删除第 ${index + 1} 页`
+          : op === 'add'
+            ? '已在末尾新增一页'
+            : `已更新第 ${index + 1} 页${input.instruction ? `：${input.instruction}` : ''}`
+      return {
+        fileName: result.fileName,
+        filePath: workspaceFile || result.filePath,
+        downloadUrl,
+        slideCount: result.slideCount,
+        message: [
+          `${action}，重新生成 ${result.slideCount} 页：${result.fileName}`,
+          `下载：[${result.fileName}](${downloadUrl})`,
+          workspaceFile ? `工作区文件：${workspaceFile}` : '',
+          `正文页：\n${outline}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      }
+    },
+  }
 }
 
 function createGenerateTool(ctx, store, filesDir) {
@@ -322,19 +363,19 @@ function createGenerateTool(ctx, store, filesDir) {
               }
             : fallbackSize
 
-      const result = await generatePptx(
-        {
-          title: input.title || '演示文稿',
-          subtitle: input.subtitle || '',
-          author: input.author || '',
-          style,
-          pageSize,
-          theme,
-          fontSet: FONT_SETS[input.fontSet] ? input.fontSet : prefs.fontSet,
-          slides: normalizeSlides(input.slides),
-        },
-        filesDir,
-      )
+      const normalizedSlides = normalizeSlides(input.slides)
+      const fontSet = FONT_SETS[input.fontSet] ? input.fontSet : prefs.fontSet
+      const deckOptions = {
+        title: input.title || '演示文稿',
+        subtitle: input.subtitle || '',
+        author: input.author || '',
+        style,
+        pageSize,
+        theme,
+        fontSet,
+        slides: normalizedSlides,
+      }
+      const result = await generatePptx(deckOptions, filesDir)
       if (prefs.autoHistory !== false && store.read().persona) {
         try {
           await store.addMemory(
@@ -348,21 +389,27 @@ function createGenerateTool(ctx, store, filesDir) {
           /* 自动记录失败不影响交付 */
         }
       }
-      let workspaceFile = ''
-      const workingDirectory = ctx.get('workingDirectory')
-      if (workingDirectory && exec?.agent) {
-        try {
-          const cwd = await workingDirectory.ensure(exec.agent, exec.signal)
-          if (cwd) {
-            const targetDir = path.join(cwd, 'PPT成品')
-            await fs.mkdir(targetDir, { recursive: true })
-            const target = path.join(targetDir, result.fileName)
-            await fs.copyFile(result.filePath, target)
-            workspaceFile = target
-          }
-        } catch {
-          /* 工作区不可写时退回数据目录，不阻断交付 */
-        }
+      const workspaceFile = await deliverToWorkspace(ctx, exec, result.filePath, result.fileName)
+      try {
+        await store.setDeck({
+          title: deckOptions.title,
+          subtitle: deckOptions.subtitle,
+          author: deckOptions.author,
+          style,
+          fontSet,
+          pageSize,
+          theme,
+          template: templateLabel,
+          slides: normalizedSlides,
+          fileName: result.fileName,
+          filePath: result.filePath,
+          workspaceFile,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          revision: 1,
+        })
+      } catch {
+        /* 保存作品失败不影响交付 */
       }
       const downloadUrl = `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`
       const outline = result.summary
@@ -577,6 +624,7 @@ export function apply(ctx) {
     }),
   )
   ctx.effect(() => ctx.tools.register(createGenerateTool(ctx, store, filesDir)))
+  ctx.effect(() => ctx.tools.register(createReviseTool(ctx, store, filesDir)))
   ctx.effect(() => ctx.tools.register(createProposeTool(store)))
   ctx.effect(() => ctx.tools.register(createRememberTool(store)))
 }

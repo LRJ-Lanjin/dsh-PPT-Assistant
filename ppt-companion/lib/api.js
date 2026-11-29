@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { buildPrompt } from './prompt.js'
 import { analyzeTemplate } from './template.js'
+import { reviseDeck } from './deck.js'
 import { APP_VERSION, UPDATE_SOURCE } from './version.js'
 
 const PREFIX = '/api/ppt-companion'
@@ -219,6 +220,10 @@ export function createHandler(store, filesDir) {
         await sendFile(res, store.uploadsDir, segments.slice(1).join('/'), { download: false })
         return
       }
+      if (method === 'GET' && segments[0] === 'deck') {
+        sendJson(res, 200, { ok: true, data: { deck: store.read().deck || null } })
+        return
+      }
       if (method === 'GET' && segments[0] === 'templates') {
         const files = await fsp.readdir(store.uploadsDir).catch(() => [])
         const items = []
@@ -243,6 +248,36 @@ export function createHandler(store, filesDir) {
 
       const body = await readJson(req)
 
+      if (segments[0] === 'deck' && segments[1] === 'revise') {
+        const deck = store.read().deck
+        const { slides, result, op, index } = await reviseDeck(deck, body || {}, filesDir)
+        await store.setDeck({
+          ...deck,
+          slides,
+          fileName: result.fileName,
+          filePath: result.filePath,
+          workspaceFile: deck.workspaceFile || '',
+          updatedAt: Date.now(),
+          revision: (Number(deck.revision) || 1) + 1,
+        })
+        sendJson(res, 200, {
+          ok: true,
+          data: {
+            op,
+            index,
+            fileName: result.fileName,
+            slideCount: result.slideCount,
+            downloadUrl: `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`,
+            state: store.snapshot(),
+          },
+        })
+        return
+      }
+      if (segments[0] === 'deck' && segments[1] === 'clear') {
+        await store.clearDeck()
+        sendJson(res, 200, { ok: true, data: store.snapshot() })
+        return
+      }
       if (segments[0] === 'templates' && segments[1] === 'analyze') {
         const name = String(body.name || '').trim()
         if (!name || !/\.(pptx|png|jpg|jpeg|webp)$/i.test(name)) throw Object.assign(new Error('模板文件名无效'), { status: 400 })

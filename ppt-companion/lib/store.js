@@ -159,6 +159,7 @@ function emptyState() {
     version: STORE_VERSION,
     persona: null,
     preferences: clone(DEFAULT_PREFERENCES),
+    deck: null,
     memories: [],
     proposals: [],
     history: [],
@@ -361,6 +362,9 @@ export class Store {
       if (!state.persona.hash) state.persona.hash = personaHash(state.persona)
     }
 
+    if (parsed.deck && typeof parsed.deck === 'object' && Array.isArray(parsed.deck.slides)) {
+      state.deck = parsed.deck
+    }
     const prefs = parsed.preferences || {}
     state.preferences = { ...clone(DEFAULT_PREFERENCES), ...validatePreferences(prefs) }
     // v1 → v2 迁移：slideRange / aspect
@@ -423,6 +427,21 @@ export class Store {
 
   read() {
     return this.state
+  }
+
+  /** 保存当前作品（最近一次生成的 deck 结构），供多轮修订使用。 */
+  async setDeck(deck) {
+    return this.write((state) => {
+      state.deck = deck
+      return clone(deck)
+    })
+  }
+
+  async clearDeck() {
+    return this.write((state) => {
+      state.deck = null
+      return null
+    })
   }
 
   async persist() {
@@ -697,6 +716,7 @@ export class Store {
       memories: clone(this.state.memories),
       proposals: clone(this.state.proposals),
       history: clone(this.state.history),
+      deck: clone(this.state.deck),
       dataDir: this.root,
       uploadsDir: this.uploadsDir,
     }
