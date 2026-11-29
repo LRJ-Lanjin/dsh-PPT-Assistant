@@ -9,4 +9,4 @@ export const APP_VERSION = '0.4.0'
  * 例：https://api.github.com/repos/<owner>/<repo>/releases/latest
  * 留空时设置页按钮提示「暂未配置更新地址」。
  */
-export const UPDATE_SOURCE = ''
+export const UPDATE_SOURCE = 'https://github.com/LRJ-Lanjin/dsh-PPT-Assistant'
