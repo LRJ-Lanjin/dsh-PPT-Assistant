@@ -1,0 +1,52 @@
+{
+  "name": "@local/dsh-ppt-assistant",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "dsh-PPT Assistant：锁定人格 + 长期记忆 + 偏好提示词，一句话产出可下载的 .pptx。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "engines": {
+    "dsh": "^0.2.3-alpha.2"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "plugin",
+    "pptx",
+    "powerpoint",
+    "presentation",
+    "agent",
+    "memory"
+  ]
+}

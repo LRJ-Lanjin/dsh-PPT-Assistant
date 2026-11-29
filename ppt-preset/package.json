@@ -1,0 +1,15 @@
+{
+  "name": "@local/dsh-ppt-preset",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PPT 制作 Agent 预设：standard 之上的人设替换，配合 PPT 创作搭档插件使用。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": "^0.2.3-alpha.2"
+  }
+}
