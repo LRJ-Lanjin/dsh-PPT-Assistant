@@ -9,7 +9,7 @@ GitHub → **New repository**：
 | 选项 | 选什么 |
 | --- | --- |
 | Repository name | `dsh-PPT-Assistant`（大小写随意，URL 不区分） |
-| Description | `DeepSeek Harness 插件：锁定人格 + 长期记忆 + 偏好提示词，一句话生成可下载的 .pptx` |
+| Description | `给 DeepSeek Harness 的 PPT 插件：记得你的偏好和过往，一句话出 .pptx。` |
 | Visibility | **Public**（私有仓库的 Releases API 需要鉴权，插件的检查更新会失败） |
 | Initialize | **全部不勾**（README / .gitignore / License 本地已有） |
 

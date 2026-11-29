@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "dsh-PPT-Assistant",
-    "description": "锁定人格 + 长期记忆 + 偏好提示词。第一次打开「设置 → dsh-PPT-Assistant」会用 9 个问题定下名字、性别与基础人格（锁定后不可更改），之后一句话就能生成可下载的 .pptx；模型想记住的偏好会先问你，确认后才写入记忆。"
+    "description": "给 DeepSeek Harness 的 PPT 插件：记得你的偏好和过往，一句话出 .pptx。首次打开「设置 → dsh-PPT-Assistant」用 10 个问题定下名字、性别、基础人格与头像（锁定后不可改）；模型想记住的偏好会先问你，生日这类个人信息直接记。"
   }
 }

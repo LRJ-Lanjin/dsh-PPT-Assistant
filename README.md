@@ -1,6 +1,6 @@
 # dsh-PPT-Assistant
 
-把「锁定人格 + 长期记忆 + 偏好提示词」接进 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的本地插件：一句话生成可下载的 `.pptx`。
+给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 PPT 插件：记得你的偏好和过往，一句话出 .pptx。
 
 ![底部确认面板](preview/底部确认面板.png)
 

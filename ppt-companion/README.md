@@ -1,6 +1,6 @@
 # dsh-PPT-Assistant
 
-一个跑在 DeepSeek Harness 里的 PPT 辅助插件。它把「锁定人格 + 长期记忆 + 偏好提示词」固定注入对话，并且真的生成可下载的 `.pptx`。
+给 DeepSeek Harness 的 PPT 插件：记得你的偏好和过往，一句话出 .pptx。 它把锁定人格、长期记忆和偏好提示词固定注入对话，并且真的生成可下载的 `.pptx`。
 
 ## 它解决什么
 
