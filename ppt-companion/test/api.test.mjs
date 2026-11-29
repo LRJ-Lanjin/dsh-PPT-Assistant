@@ -324,3 +324,16 @@ test('导入自己的 pptx 作为作品', async () => {
   const bad = await call(handler, 'POST', '/api/ppt-companion/deck/import', { name: 'x.png' })
   assert.equal(bad.status, 400)
 })
+
+test('导入损坏的 pptx 返回 400 与中文提示', async () => {
+  const { store, handler } = await fixture()
+  const saved = await store.saveUpload({
+    name: 'broken.pptx',
+    data: Buffer.from('not-a-real-zip').toString('base64'),
+  })
+  const res = await call(handler, 'POST', '/api/ppt-companion/deck/import', {
+    name: saved.path.split('/').pop(),
+  })
+  assert.equal(res.status, 400)
+  assert.match(res.json.error.message, /读不出来/)
+})

@@ -52,7 +52,12 @@ export async function reviseDeck(deck, input, filesDir) {
 export async function importDeck(store, filesDir, name) {
   const buffer = await fsp.readFile(path.join(store.uploadsDir, name)).catch(() => null)
   if (!buffer) throw Object.assign(new Error('文件不存在，先在「记忆」页上传'), { status: 404 })
-  const imported = await importPptxDeck(buffer, name)
+  let imported
+  try {
+    imported = await importPptxDeck(buffer, name)
+  } catch (error) {
+    throw Object.assign(new Error(`这个 pptx 读不出来：${error.message || '文件可能已损坏'}`), { status: 400 })
+  }
   const result = await generatePptx(
     {
       title: imported.title,

@@ -77,7 +77,9 @@ window.__ModuleLoader__.load({
           deleteCancel: '取消',
           deleted: '已删除该页并重新生成',
           untitled: '（无标题）',
+          fieldKind: '页型',
           fieldTitle: '标题',
+          importRefresh: '刷新',
           fieldBullets: '要点（每行一条）',
           fieldExtra: '其它字段（JSON，可改表格/图表/卡片等）',
           fieldNote: '演讲备注',
@@ -332,7 +334,9 @@ window.__ModuleLoader__.load({
           deleteCancel: 'Cancel',
           deleted: 'Page deleted and deck regenerated',
           untitled: '(untitled)',
+          fieldKind: 'Page type',
           fieldTitle: 'Title',
+          importRefresh: 'Refresh',
           fieldBullets: 'Bullets (one per line)',
           fieldExtra: 'Other fields (JSON: table / chart / cards…)',
           fieldNote: 'Speaker notes',
@@ -1674,6 +1678,20 @@ window.__ModuleLoader__.load({
     const USER_TYPE_LABELS = { teacher: '老师', student: '学生', office: '职场人', manager: '管理者', creator: '创作者', other: '其他' }
     const AVATAR_PRESETS = ['🌸', '📚', '✏️', '🎨', '🌙', '🐳', '🍊', '✨']
     const REPO_URL = 'https://github.com/LRJ-Lanjin/dsh-PPT-Assistant'
+    const KIND_LABELS = {
+      content: '要点页',
+      section: '章节页',
+      quote: '金句页',
+      stats: '数据页',
+      practice: '练习页',
+      card: '知识卡',
+      timeline: '时间轴',
+      process: '流程页',
+      compare: '对比表',
+      table: '表格页',
+      chart: '图表页',
+      closing: '结束页',
+    }
     const PERSONA_LOAD_TOKENS = [
       'CETACEA_LOLI',
       'MODE_TAIL_FLUKES',
@@ -2722,6 +2740,7 @@ window.__ModuleLoader__.load({
       const [importOpen, setImportOpen] = useState(false)
       const [importName, setImportName] = useState('')
       const [importBusy, setImportBusy] = useState(false)
+      const [kindDraft, setKindDraft] = useState('content')
 
       useEffect(() => {
         api('/templates')
@@ -2789,6 +2808,23 @@ window.__ModuleLoader__.load({
                   { type: 'button', className: 'pptc-btn pptc-btn-primary', disabled: importBusy, onClick: doImport },
                   importBusy ? '…' : t('deck.importGo'),
                 ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pptc-btn pptc-btn-ghost',
+                    onClick: () => {
+                      api('/templates')
+                        .then((data) => {
+                          const list = ((data && data.items) || []).filter((item) => item.type === 'pptx')
+                          setTemplates(list)
+                          setImportName((current) => (list.some((item) => item.name === current) ? current : (list[0] && list[0].name) || ''))
+                        })
+                        .catch((err) => notify(err.message))
+                    },
+                  },
+                  t('deck.importRefresh'),
+                ),
               ),
         )
       const [title, setTitle] = useState('')
@@ -2817,6 +2853,7 @@ window.__ModuleLoader__.load({
         delete raw.note
         delete raw.bullets
         setEditing(index)
+        setKindDraft(slide.kind || 'content')
         setTitle(slide.title || '')
         setBullets((slide.bullets || []).join('\n'))
         setNote(slide.note || '')
@@ -2837,6 +2874,7 @@ window.__ModuleLoader__.load({
             page: editing + 1,
             changes: {
               ...parsed,
+              kind: kindDraft,
               title,
               bullets: bullets.split('\n').map((line) => line.trim()).filter(Boolean),
               note,
@@ -2970,6 +3008,22 @@ window.__ModuleLoader__.load({
                 ? h(
                     'div',
                     { className: 'pptc-deckEditor' },
+                    h(
+                      'div',
+                      { className: 'pptc-field' },
+                      h('span', { className: 'pptc-label' }, t('deck.fieldKind')),
+                      h(
+                        'select',
+                        {
+                          className: 'pptc-input',
+                          value: kindDraft,
+                          onChange: (event) => setKindDraft(event.target.value),
+                        },
+                        Object.entries(KIND_LABELS).map(([value, label]) =>
+                          h('option', { key: value, value }, label),
+                        ),
+                      ),
+                    ),
                     h(
                       'div',
                       { className: 'pptc-field' },
