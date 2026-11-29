@@ -264,3 +264,38 @@ test('作品接口：保存、修订、清空', async () => {
   const bad = await call(handler, 'POST', '/api/ppt-companion/deck/revise', { page: 9, changes: {} })
   assert.equal(bad.status, 400)
 })
+
+test('面板修订会同步工作区副本', async () => {
+  const { store, handler } = await fixture()
+  const wsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pptc-ws-'))
+  const old = await generatePptx(
+    { title: '工作区作品', slides: [{ title: '第一页', bullets: ['要点：甲'] }] },
+    wsDir,
+  )
+  await store.setDeck({
+    title: '工作区作品',
+    subtitle: '',
+    author: '',
+    style: 'business',
+    fontSet: 'modern',
+    pageSize: { preset: '16:9', widthCm: 33.87, heightCm: 19.05 },
+    theme: null,
+    slides: [{ kind: 'content', title: '第一页', bullets: ['要点：甲'], note: '' }],
+    fileName: old.fileName,
+    filePath: old.filePath,
+    workspaceFile: old.filePath,
+    revision: 1,
+  })
+
+  const res = await call(handler, 'POST', '/api/ppt-companion/deck/revise', {
+    page: 1,
+    changes: { title: '工作区改后' },
+  })
+  assert.equal(res.status, 200)
+  const deck = res.json.data.state.deck
+  assert.equal(deck.slides[0].title, '工作区改后')
+  assert.equal(path.dirname(deck.workspaceFile), wsDir)
+  assert.equal(deck.workspaceFile, path.join(wsDir, deck.fileName))
+  const bytes = await fs.readFile(deck.workspaceFile)
+  assert.ok(bytes.length > 1000, '工作区应写入新的 pptx')
+})

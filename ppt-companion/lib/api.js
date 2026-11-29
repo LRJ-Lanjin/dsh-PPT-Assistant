@@ -251,12 +251,22 @@ export function createHandler(store, filesDir) {
       if (segments[0] === 'deck' && segments[1] === 'revise') {
         const deck = store.read().deck
         const { slides, result, op, index } = await reviseDeck(deck, body || {}, filesDir)
+        // 面板修订也要刷新工作区副本，否则用户打开的还是旧文件
+        let workspaceFile = deck.workspaceFile || ''
+        if (workspaceFile) {
+          try {
+            workspaceFile = path.join(path.dirname(workspaceFile), result.fileName)
+            await fsp.copyFile(result.filePath, workspaceFile)
+          } catch {
+            workspaceFile = ''
+          }
+        }
         await store.setDeck({
           ...deck,
           slides,
           fileName: result.fileName,
           filePath: result.filePath,
-          workspaceFile: deck.workspaceFile || '',
+          workspaceFile,
           updatedAt: Date.now(),
           revision: (Number(deck.revision) || 1) + 1,
         })

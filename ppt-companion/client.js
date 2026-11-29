@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.5.1'
+    const APP_VERSION = '0.5.2'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
@@ -63,6 +63,8 @@ window.__ModuleLoader__.load({
           edit: '编辑',
           collapse: '收起',
           delete: '删除',
+          deleteConfirm: '确认删除',
+          deleteCancel: '取消',
           deleted: '已删除该页并重新生成',
           untitled: '（无标题）',
           fieldTitle: '标题',
@@ -124,6 +126,8 @@ window.__ModuleLoader__.load({
           save: '保存记忆',
           empty: '还没有记忆。对话里说“以后都这样”时，我会先征求你同意。',
           delete: '删除',
+          deleteConfirm: '确认删除',
+          deleteCancel: '取消',
           listTitle: '记忆列表',
           filterAll: '全部类型',
           pageNo: '第几页',
@@ -219,6 +223,10 @@ window.__ModuleLoader__.load({
           aboutFeature4: '直接生成可下载的 .pptx（5 套配色、3 种预设尺寸、自定义厘米）',
           aboutFeature5: '「PPT 制作」Agent 预设',
         },
+        star: {
+          line: '如果它帮你省下了备课的几个晚上，去 GitHub 点个 Star 就是最直接的支持；也欢迎提 Issue 告诉我哪里不好用。',
+          button: '去 GitHub 点 Star',
+        },
         field: {
           scenes: '场景',
           styles: '风格',
@@ -300,6 +308,8 @@ window.__ModuleLoader__.load({
           edit: 'Edit',
           collapse: 'Collapse',
           delete: 'Delete',
+          deleteConfirm: 'Delete page',
+          deleteCancel: 'Cancel',
           deleted: 'Page deleted and deck regenerated',
           untitled: '(untitled)',
           fieldTitle: 'Title',
@@ -359,6 +369,8 @@ window.__ModuleLoader__.load({
           save: 'Save memory',
           empty: 'No memories yet. When you say “do it this way from now on”, I ask first.',
           delete: 'Delete',
+          deleteConfirm: 'Delete page',
+          deleteCancel: 'Cancel',
           listTitle: 'Memories',
           filterAll: 'All types',
           pageNo: 'Page number',
@@ -448,7 +460,11 @@ window.__ModuleLoader__.load({
           aboutFeature2: 'Six memory kinds: style / whole deck / slide / taboo / personal / history',
           aboutFeature3: 'A bottom sheet for confirming memories',
           aboutFeature4: 'Real .pptx output (5 palettes, 3 presets, custom centimetres)',
-          aboutFeature5: 'A PPT 制作 agent preset',
+          aboutFeature5: 'A 制作 agent preset',
+        },
+        star: {
+          line: 'If this saved you a few evenings, a GitHub star is the most direct way to support it — issues are welcome too.',
+          button: 'Star on GitHub',
         },
         field: {
           scenes: 'Scenes',
@@ -776,6 +792,7 @@ window.__ModuleLoader__.load({
 .pptc-deckHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pptc-deckTitle{flex:1 1 140px;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pptc-deckEditor{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.pptc-starBox{margin-top:14px;padding:12px;border-radius:12px;border:1px dashed var(--pptc-edge);display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,transparent)}
 @media (max-width: 560px){
   .pptc-root{padding:14px 14px 40px}
   .pptc-head{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
@@ -1635,6 +1652,7 @@ window.__ModuleLoader__.load({
     const FONT_LABELS = { modern: '现代 · 微软雅黑', literary: '文学 · 宋体标题 + 楷体引文' }
     const USER_TYPE_LABELS = { teacher: '老师', student: '学生', office: '职场人', manager: '管理者', creator: '创作者', other: '其他' }
     const AVATAR_PRESETS = ['🌸', '📚', '✏️', '🎨', '🌙', '🐳', '🍊', '✨']
+    const REPO_URL = 'https://github.com/LRJ-Lanjin/dsh-PPT-Assistant'
     const PERSONA_LOAD_TOKENS = [
       'CETACEA_LOLI',
       'MODE_TAIL_FLUKES',
@@ -2678,6 +2696,7 @@ window.__ModuleLoader__.load({
     function DeckTab({ state, t, reload, notify }) {
       const deck = state.deck
       const [editing, setEditing] = useState(-1)
+      const [confirmDelete, setConfirmDelete] = useState(-1)
       const [title, setTitle] = useState('')
       const [bullets, setBullets] = useState('')
       const [extra, setExtra] = useState('')
@@ -2701,6 +2720,7 @@ window.__ModuleLoader__.load({
         delete raw.title
         delete raw.subtitle
         delete raw.note
+        delete raw.bullets
         setEditing(index)
         setTitle(slide.title || '')
         setBullets((slide.bullets || []).join('\n'))
@@ -2812,16 +2832,44 @@ window.__ModuleLoader__.load({
                   },
                   editing === index ? t('deck.collapse') : t('deck.edit'),
                 ),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'pptc-btn pptc-btn-ghost pptc-btnSm pptc-btn-danger',
-                    disabled: busy,
-                    onClick: () => remove(index),
-                  },
-                  t('deck.delete'),
-                ),
+                confirmDelete === index
+                  ? h(
+                      'div',
+                      { className: 'pptc-row', style: { gap: 6 } },
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'pptc-btn pptc-btn-danger pptc-btnSm',
+                          disabled: busy,
+                          onClick: async () => {
+                            setConfirmDelete(-1)
+                            await remove(index)
+                          },
+                        },
+                        t('deck.deleteConfirm'),
+                      ),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'pptc-btn pptc-btn-ghost pptc-btnSm',
+                          disabled: busy,
+                          onClick: () => setConfirmDelete(-1),
+                        },
+                        t('deck.deleteCancel'),
+                      ),
+                    )
+                  : h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'pptc-btn pptc-btn-ghost pptc-btnSm pptc-btn-danger',
+                        disabled: busy,
+                        onClick: () => setConfirmDelete(index),
+                      },
+                      t('deck.delete'),
+                    ),
               ),
               editing === index
                 ? h(
@@ -3042,6 +3090,21 @@ window.__ModuleLoader__.load({
             { className: 'pptc-featureList' },
             ['aboutFeature1', 'aboutFeature2', 'aboutFeature3', 'aboutFeature4', 'aboutFeature5'].map((key) =>
               h('li', { key }, t(`settings.${key}`)),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'pptc-starBox' },
+            h('div', { className: 'pptc-muted', style: { fontSize: 12, lineHeight: 1.6 } }, t('star.line')),
+            h(
+              'a',
+              {
+                className: 'pptc-btn pptc-btn-primary',
+                href: REPO_URL,
+                target: '_blank',
+                rel: 'noreferrer',
+              },
+              `★ ${t('star.button')}`,
             ),
           ),
         ),
