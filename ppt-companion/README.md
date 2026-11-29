@@ -88,8 +88,8 @@ npm test             # 30 个用例：人格锁定、页数/尺寸校验、记�
 
 ## 版本与更新
 
-- 当前版本：**V0.4.0**（首个公开版本；稳定后发 1.0.0）
-- 版本规则（语义版本）：小功能升次版本（0.4.0 → 0.5.0），修 bug 升修订号（0.4.0 → 0.4.1），正式发布 1.0.0
+- 当前版本：**V0.4.1**（修 bug 版本；稳定后发 1.0.0）
+- 版本规则（语义版本）：小功能升次版本（0.4.1 → 0.5.0），修 bug 升修订号（0.4.1 → 0.4.2），正式发布 1.0.0
 - 检查更新：按钮在设置页，不用填地址。发布后把 GitHub 地址写进 `lib/version.js` 的 `UPDATE_SOURCE`：
   - GitHub 仓库地址 `https://github.com/<owner>/<repo>` 会自动转成 Releases API
   - 也支持 `https://api.github.com/repos/<owner>/<repo>/releases/latest`（取 tag_name / body / html_url）

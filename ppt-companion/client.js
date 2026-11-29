@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.4.0'
+    const APP_VERSION = '0.4.1'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
@@ -246,6 +246,10 @@ window.__ModuleLoader__.load({
           yours: '当前版本 V{v}',
           notes: '更新内容',
           download: '打开下载页',
+          versionRow: '当前 {current} → 最新 {latest}',
+          published: '发布于 {date}',
+          asset: '附件 {name}（{size} KB）',
+          prerelease: '预发布',
         },
         saved: '已保存',
         error: '操作失败',
@@ -419,6 +423,10 @@ window.__ModuleLoader__.load({
           yours: 'Current version V{v}',
           notes: 'What changed',
           download: 'Open download page',
+          versionRow: 'Current {current} → latest {latest}',
+          published: 'Published {date}',
+          asset: 'Asset {name} ({size} KB)',
+          prerelease: 'Pre-release',
         },
         saved: 'Saved',
         error: 'Something went wrong',
@@ -2382,25 +2390,54 @@ window.__ModuleLoader__.load({
           ? h(
               'div',
               { className: 'pptc-updateResult' },
-              result.hasUpdate
+              h(
+                'div',
+                { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+                h(
+                  'span',
+                  {
+                    style: {
+                      fontWeight: 600,
+                      color: result.hasUpdate
+                        ? 'var(--dsw-alias-state-success-primary)'
+                        : 'var(--dsw-alias-label-primary)',
+                    },
+                  },
+                  result.hasUpdate ? t('update.available', { v: result.latest }) : t('update.upToDate', { v: result.current }),
+                ),
+                result.prerelease
+                  ? h('span', { className: 'pptc-badge', 'data-kind': 'deck' }, t('update.prerelease'))
+                  : null,
+              ),
+              h(
+                'div',
+                { className: 'pptc-muted', style: { fontSize: 12 } },
+                t('update.versionRow', { current: result.current, latest: result.latest || result.current }),
+              ),
+              result.publishedAt
                 ? h(
                     'div',
-                    null,
-                    h(
-                      'div',
-                      { style: { fontWeight: 600, color: 'var(--dsw-alias-state-success-primary)' } },
-                      t('update.available', { v: result.latest }),
-                    ),
-                    h('div', { className: 'pptc-muted', style: { fontSize: 12, marginTop: 2 } }, t('update.yours', { v: result.current })),
-                    result.downloadUrl
-                      ? h(
-                          'a',
-                          { className: 'pptc-link', href: result.downloadUrl, target: '_blank', rel: 'noreferrer' },
-                          t('update.download'),
-                        )
-                      : null,
+                    { className: 'pptc-muted', style: { fontSize: 12 } },
+                    t('update.published', { date: formatDay(Date.parse(result.publishedAt) || Date.now()) }),
                   )
-                : h('div', { className: 'pptc-muted' }, t('update.upToDate', { v: result.latest || result.current })),
+                : null,
+              result.assetName
+                ? h(
+                    'div',
+                    { className: 'pptc-muted', style: { fontSize: 12 } },
+                    t('update.asset', {
+                      name: result.assetName,
+                      size: result.assetSize ? Math.round(result.assetSize / 1024) : '?',
+                    }),
+                  )
+                : null,
+              result.downloadUrl
+                ? h(
+                    'a',
+                    { className: 'pptc-link', href: result.downloadUrl, target: '_blank', rel: 'noreferrer' },
+                    t('update.download'),
+                  )
+                : null,
               result.notes
                 ? h(
                     'div',
@@ -2415,7 +2452,7 @@ window.__ModuleLoader__.load({
                       },
                       `${t('update.notes')} ${notesOpen ? '▲' : '▼'}`,
                     ),
-                    notesOpen ? h('pre', { className: 'pptc-preview', style: { maxHeight: 220 } }, result.notes) : null,
+                    notesOpen ? h('pre', { className: 'pptc-preview', style: { maxHeight: 240 } }, result.notes) : null,
                   )
                 : null,
             )

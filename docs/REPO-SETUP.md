@@ -76,7 +76,7 @@ git remote set-url origin https://<token>@github.com/<owner>/dsh-PPT-Assistant.g
 
 ## 5. 发布设置
 
-- tag 规范：`v<版本>`，如 `v0.4.0`，必须与 `ppt-companion/lib/version.js` 的 `APP_VERSION` 一致
+- tag 规范：`v<版本>`，如 `v0.4.1`，必须与 `ppt-companion/lib/version.js` 的 `APP_VERSION` 一致
 - Release 附件命名：`dsh-PPT-Assistant-<版本>.zip`
 - 发布后确认仓库首页右侧出现 Releases，且 `/releases/latest` 指向该版本
 - `UPDATE_SOURCE` 填仓库主页地址即可，插件会自动转 Releases API
@@ -84,10 +84,10 @@ git remote set-url origin https://<token>@github.com/<owner>/dsh-PPT-Assistant.g
 ## 6. 首次发布检查清单
 
 - [ ] `git push -u origin main` 成功
-- [ ] `git tag -a v0.4.0 -m "..." && git push origin v0.4.0` 成功
+- [ ] `git tag -a v0.4.1 -m "..." && git push origin v0.4.1` 成功
 - [ ] 网页 Releases 建好版本，附件已上传
 - [ ] `ppt-companion/lib/version.js` 的 `UPDATE_SOURCE` 已指向仓库并已推送
-- [ ] 插件设置页「检查更新」显示「已是最新（V0.4.0）」
+- [ ] 插件设置页「检查更新」显示「已是最新（V0.4.1）」
 
 ## 7. 以后每次发版
 
@@ -113,7 +113,7 @@ sha256sum release/dsh-PPT-Assistant-<版本>.zip
 远端有你没有的提交（建库时勾了初始化文件）。`git pull --rebase origin main` 后重推。
 
 **tag 已存在**
-`git tag -d v0.4.0 && git push origin :refs/tags/v0.4.0` 删掉重打；已发布的 tag 不要改，直接发新版本。
+`git tag -d v0.4.1 && git push origin :refs/tags/v0.4.1` 删掉重打；已发布的 tag 不要改，直接发新版本。
 
 **文件超过 100 MB**
 GitHub 拒收。本项目不应出现：`node_modules/`、`PPT成品/`、`release/` 都已在 `.gitignore`。

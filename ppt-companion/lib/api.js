@@ -84,22 +84,26 @@ async function sendFile(res, dir, rawName, { download }) {
 }
 
 function parseVersion(text) {
-  const match = String(text || '').match(/v?(\d+)(?:\.(\d+))?/i)
+  const match = String(text || '').match(/v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/i)
   if (!match) return null
-  return [Number(match[1]), Number(match[2] || 0)]
+  return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)]
 }
 
 function compareVersions(left, right) {
   const a = parseVersion(left)
   const b = parseVersion(right)
   if (!a || !b) return null
-  if (a[0] !== b[0]) return a[0] > b[0] ? 1 : -1
-  if (a[1] !== b[1]) return a[1] > b[1] ? 1 : -1
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] > b[index] ? 1 : -1
+  }
   return 0
 }
 
 async function checkUpdate(store, inputUrl) {
-  const url = String(inputUrl || UPDATE_SOURCE || store.read().preferences.updateUrl || '').trim()
+  const provided = inputUrl !== undefined && inputUrl !== null
+  const url = String(
+    (provided ? inputUrl : UPDATE_SOURCE || store.read().preferences.updateUrl) || '',
+  ).trim()
   if (!url) {
     const error = new Error('还没有配置更新地址，把发布地址填进来再试')
     error.status = 400
@@ -127,6 +131,16 @@ async function checkUpdate(store, inputUrl) {
       },
     })
     if (!response.ok) {
+      if (response.status === 404) {
+        const error = new Error('仓库还没有发布版本，发布第一个 Release 后再检查')
+        error.status = 404
+        throw error
+      }
+      if (response.status === 403 || response.status === 429) {
+        const error = new Error('GitHub 接口被限流了，过几分钟再试')
+        error.status = 429
+        throw error
+      }
       const error = new Error(`更新源返回 ${response.status}`)
       error.status = 502
       throw error
@@ -156,19 +170,23 @@ async function checkUpdate(store, inputUrl) {
       : typeof payload.body === 'string'
         ? payload.body
         : ''
+  const assets = Array.isArray(payload.assets) ? payload.assets : []
+  const zipAsset =
+    assets.find((item) => typeof item?.name === 'string' && /\.zip$/i.test(item.name)) || assets[0] || null
+  const downloadUrl =
+    (zipAsset && typeof zipAsset.browser_download_url === 'string' && zipAsset.browser_download_url) ||
+    (typeof payload.downloadUrl === 'string' ? payload.downloadUrl : '') ||
+    (typeof payload.html_url === 'string' ? payload.html_url : '')
   return {
     current: APP_VERSION,
     latest: latest || '',
     hasUpdate: comparison === 1,
-    downloadUrl:
-      typeof payload.downloadUrl === 'string'
-        ? payload.downloadUrl
-        : typeof payload.url === 'string'
-          ? payload.url
-          : typeof payload.html_url === 'string'
-            ? payload.html_url
-            : '',
-    notes: notes.slice(0, 4000),
+    downloadUrl,
+    assetName: zipAsset && typeof zipAsset.name === 'string' ? zipAsset.name : '',
+    assetSize: zipAsset && Number.isFinite(Number(zipAsset.size)) ? Number(zipAsset.size) : 0,
+    publishedAt: typeof payload.published_at === 'string' ? payload.published_at : '',
+    prerelease: payload.prerelease === true,
+    notes: notes.slice(0, 6000),
     source: url,
   }
 }

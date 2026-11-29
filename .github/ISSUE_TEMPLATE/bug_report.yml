@@ -20,7 +20,7 @@ body:
     attributes:
       label: 插件版本
       description: 设置 → dsh-PPT-Assistant → 关于本项目
-      placeholder: V0.4.0
+      placeholder: V0.4.1
     validations:
       required: true
   - type: input

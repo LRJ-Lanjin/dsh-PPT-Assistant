@@ -5,7 +5,7 @@
 ## 0. 先确认
 
 - 版本号在 `ppt-companion/lib/version.js`（`APP_VERSION`）和 `ppt-companion/package.json` 两处，必须一致。
-- 语义版本：小功能升次版本（0.4.0 → 0.5.0），修 bug 升修订号（0.4.0 → 0.4.1），稳定后 1.0.0。
+- 语义版本：小功能升次版本（0.4.1 → 0.5.0），修 bug 升修订号（0.4.1 → 0.4.1），稳定后 1.0.0。
 - 发布包不含 `node_modules/`、`PPT成品/`、`release/`。
 
 ## 1. 建空仓库
@@ -36,19 +36,19 @@ git push -u origin main
 ## 4. 打 tag
 
 ```bash
-git tag -a v0.4.0 -m "dsh-PPT-Assistant v0.4.0"
-git push origin v0.4.0
+git tag -a v0.4.1 -m "dsh-PPT-Assistant v0.4.1"
+git push origin v0.4.1
 ```
 
-tag 必须和 `APP_VERSION` 一致（`v0.4.0` ↔ `0.4.0`），检查更新靠它比对。
+tag 必须和 `APP_VERSION` 一致（`v0.4.1` ↔ `0.4.1`），检查更新靠它比对。
 
 ## 5. 建 Release（每次发版都做）
 
 1. 仓库右侧 **Releases → Draft a new release**。
-2. Tag 选 `v0.4.0`（或新建）。
-3. 标题：`dsh-PPT-Assistant v0.4.0`。
-4. 描述：粘贴 `RELEASE_NOTES_v0.4.0.md` 的内容。
-5. 附件：上传 `release/dsh-PPT-Assistant-0.4.0.zip`。
+2. Tag 选 `v0.4.1`（或新建）。
+3. 标题：`dsh-PPT-Assistant v0.4.1`。
+4. 描述：粘贴 `RELEASE_NOTES_v0.4.1.md` 的内容。
+5. 附件：上传 `release/dsh-PPT-Assistant-0.4.1.zip`。
 6. 点 **Publish release**。
 
 完成后仓库首页会自动出现这个版本；`/releases/latest` 永远指向最新一版。
@@ -66,8 +66,8 @@ sha256sum release/dsh-PPT-Assistant-<版本>.zip
 
 ## 7. 验证
 
-1. 装好后打开 设置 → dsh-PPT-Assistant → 检查更新 → 应显示「已是最新（V0.4.0）」。
-2. 发一个测试版（如 `v0.4.1`）再查一次，应显示「可更新到 V0.4.1」并能展开更新内容。
+1. 装好后打开 设置 → dsh-PPT-Assistant → 检查更新 → 应显示「已是最新（V0.4.1）」。
+2. 发一个测试版（如 `v0.4.2`）再查一次，应显示「可更新到 V0.4.2」并能展开更新内容。
 3. 测试完可把测试 Release 删除或转为预发布。
 
 ## 上传与不上传
