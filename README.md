@@ -24,7 +24,7 @@
 
 | 目录 | 作用 |
 | --- | --- |
-| `ppt-companion/` | 插件本体（包名 `@local/dsh-ppt-assistant`，当前 V0.4.0） |
+| `ppt-companion/` | 插件本体（包名 `@local/dsh-ppt-assistant`，当前 V0.4.1） |
 | `ppt-preset/` | 「PPT 制作」Agent 预设（可选，让出稿更聚焦） |
 | `preview/` | 界面截图 |
 
@@ -32,8 +32,8 @@
 
 需要 DSH 0.2.3-alpha.2 起的 Web profile，Node >= 22。
 
-1. 下载 [最新 Release](../../releases/latest) 里的 `dsh-PPT-Assistant-0.4.1.zip` 并解压，或直接 `git clone` 本仓库。
-2. 进入 `ppt-companion/`，执行 `npm install`（安装 pptxgenjs）。
+1. 下载 [最新 Release](../../releases/latest) 里的 `dsh-PPT-Assistant-0.4.1.zip`，解压后是一个 `dsh-PPT-Assistant-0.4.1/` 目录（或直接 `git clone` 本仓库）。
+2. 进入 `ppt-companion/`（压缩包解压后位于 `dsh-PPT-Assistant-0.4.1/ppt-companion/`），执行 `npm install`（安装 pptxgenjs）。
 3. DSH → **设置 → 插件管理 → 添加插件 → 本地目录**，选 `ppt-companion/`，启用。
 4. （可选）同样方式安装 `ppt-preset/`，新会话顶部就会多出「PPT 制作」预设。
 5. 打开 **设置 → dsh-PPT-Assistant**，按 10 个问题完成初始设置。
