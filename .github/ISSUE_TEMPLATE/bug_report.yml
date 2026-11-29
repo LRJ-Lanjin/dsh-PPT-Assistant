@@ -1,0 +1,66 @@
+name: Bug 报告
+description: 插件行为异常、报错、生成的 pptx 有问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量填全，尤其是 DSH 版本和日志路径，能省很多来回。
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+      description: 在「设置 → 通用」或 `dsh --version` 查看
+      placeholder: 0.2.3-alpha.2
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      description: 设置 → dsh-PPT Assistant → 关于本项目
+      placeholder: V0.4.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统 / 运行环境
+      placeholder: Windows 11 / macOS 15 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 设置 → dsh-PPT Assistant
+        2. 点击 …
+        3. 出现 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果（有报错就贴原文）
+    validations:
+      required: true
+  - type: input
+    id: logs
+    attributes:
+      label: 数据目录
+      description: 默认 `$DSH_HOME/data/ppt-companion/`，设置页会显示实际路径
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经搜索过现有 Issue，没有重复
+          required: true

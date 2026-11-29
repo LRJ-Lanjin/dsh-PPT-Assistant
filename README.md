@@ -47,6 +47,7 @@
 
 ## 发布与维护
 
+- 仓库配置（建库、认证、About/Topics、分支保护）见 [docs/REPO-SETUP.md](docs/REPO-SETUP.md)。
 - 发布流程、产物、检查更新配置见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 - 每个版本的 Release 说明模板在 `RELEASE_NOTES_v<版本>.md`。
 - 版本号改动要同步 `ppt-companion/lib/version.js` 与 `ppt-companion/package.json`。
