@@ -32,6 +32,6 @@
 ## 校验
 
 ```
-SHA-256  fcc996442434fa924e41fe9ffd783a0dbc828d9b8c2683356b61890d2d5016da
-大小     1300416 字节（源码 + 文档 + 截图，解压后顶层目录 `dsh-PPT-Assistant-0.4.1/`）
+SHA-256  02e7f245b58ccef730da9b2d5fe4964eb228a95cba63ee3f538b084259ebfe77
+大小     89204 字节（源码 + 文档 + 截图，解压后顶层目录 `dsh-PPT-Assistant-0.4.1/`）
 ```
