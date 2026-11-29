@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useMemo, useRef } = React
 
     const NS = 'ppt-companion'
-    const APP_VERSION = '0.5.2'
+    const APP_VERSION = '0.6.0'
     const API = '/api/ppt-companion'
 
     const SCENE_LABELS = {
@@ -56,7 +56,17 @@ window.__ModuleLoader__.load({
         tabs: { persona: '人格', memory: '记忆', deck: '作品', prefs: '偏好', guide: '指南', settings: '设置' },
         deck: {
           title: '当前作品',
-          empty: '还没有生成过作品。先在对话里让我做一份 PPT，这里就会出现它的每一页，可以直接改。',
+          empty: '把你自己做好的 .pptx 放进来，就能逐页修改；也可以先在对话里让我生成一份。',
+          importHint: '从已上传的 .pptx 里选一个，导入后每页都能改',
+          importHintReplace: '导入另一个 .pptx 会替换当前作品（原文件不受影响）',
+          importNone: '先在「记忆」页上传一个 .pptx',
+          importEmpty: '还没有上传 .pptx，去「记忆」页上传一个吧',
+          importGo: '导入',
+          importReplace: '导入替换',
+          imported: '已导入，可以在下面逐页修改',
+          addPage: '新增一页',
+          added: '已新增一页',
+          newPageTitle: '新增页',
           pages: '页面',
           revision: '第 {n} 版',
           meta: '共 {pages} 页（含封面） · 最近更新 {time}',
@@ -301,7 +311,17 @@ window.__ModuleLoader__.load({
         tabs: { persona: 'Persona', memory: 'Memory', deck: 'Deck', prefs: 'Preferences', guide: 'Guide', settings: 'Settings' },
         deck: {
           title: 'Current deck',
-          empty: 'No deck yet. Generate one in chat and its pages will show up here for editing.',
+          empty: 'Drop in your own .pptx to edit page by page — or generate one in chat first.',
+          importHint: 'Pick an uploaded .pptx to import and edit page by page',
+          importHintReplace: 'Importing another .pptx replaces the current deck (original file untouched)',
+          importNone: 'Upload a .pptx in Memory first',
+          importEmpty: 'No .pptx uploaded yet — upload one in Memory',
+          importGo: 'Import',
+          importReplace: 'Import',
+          imported: 'Imported — edit pages below',
+          addPage: 'Add a page',
+          added: 'Page added',
+          newPageTitle: 'New page',
           pages: 'Pages',
           revision: 'Revision {n}',
           meta: '{pages} pages incl. cover · updated {time}',
@@ -793,6 +813,7 @@ window.__ModuleLoader__.load({
 .pptc-deckTitle{flex:1 1 140px;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pptc-deckEditor{margin-top:10px;display:flex;flex-direction:column;gap:10px}
 .pptc-starBox{margin-top:14px;padding:12px;border-radius:12px;border:1px dashed var(--pptc-edge);display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,transparent)}
+.pptc-importBox{margin-top:10px;padding:10px;border-radius:12px;border:1px dashed var(--pptc-edge);display:flex;flex-direction:column;gap:8px}
 @media (max-width: 560px){
   .pptc-root{padding:14px 14px 40px}
   .pptc-head{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
@@ -2697,6 +2718,79 @@ window.__ModuleLoader__.load({
       const deck = state.deck
       const [editing, setEditing] = useState(-1)
       const [confirmDelete, setConfirmDelete] = useState(-1)
+      const [templates, setTemplates] = useState([])
+      const [importOpen, setImportOpen] = useState(false)
+      const [importName, setImportName] = useState('')
+      const [importBusy, setImportBusy] = useState(false)
+
+      useEffect(() => {
+        api('/templates')
+          .then((data) => {
+            const list = ((data && data.items) || []).filter((item) => item.type === 'pptx')
+            setTemplates(list)
+            setImportName((current) => current || (list[0] && list[0].name) || '')
+          })
+          .catch(() => setTemplates([]))
+      }, [])
+
+      const doImport = async () => {
+        if (!importName) {
+          notify(t('deck.importNone'))
+          return
+        }
+        setImportBusy(true)
+        try {
+          await api('/deck/import', { name: importName })
+          notify(t('deck.imported'), 'ok')
+          setImportOpen(false)
+          await reload()
+        } catch (err) {
+          notify(err.message)
+        } finally {
+          setImportBusy(false)
+        }
+      }
+
+      const addPage = async () => {
+        setImportBusy(true)
+        try {
+          await api('/deck/revise', { op: 'add', changes: { title: t('deck.newPageTitle'), bullets: [] } })
+          notify(t('deck.added'), 'ok')
+          await reload()
+        } catch (err) {
+          notify(err.message)
+        } finally {
+          setImportBusy(false)
+        }
+      }
+
+      const importer = (hint) =>
+        h(
+          'div',
+          { className: 'pptc-importBox' },
+          h('div', { className: 'pptc-muted', style: { fontSize: 12 } }, hint),
+          templates.length === 0
+            ? h('div', { className: 'pptc-muted', style: { fontSize: 12 } }, t('deck.importEmpty'))
+            : h(
+                'div',
+                { className: 'pptc-row', style: { gap: 8, flexWrap: 'wrap' } },
+                h(
+                  'select',
+                  {
+                    className: 'pptc-input',
+                    style: { flex: '1 1 200px' },
+                    value: importName,
+                    onChange: (event) => setImportName(event.target.value),
+                  },
+                  templates.map((item) => h('option', { key: item.name, value: item.name }, item.label)),
+                ),
+                h(
+                  'button',
+                  { type: 'button', className: 'pptc-btn pptc-btn-primary', disabled: importBusy, onClick: doImport },
+                  importBusy ? '…' : t('deck.importGo'),
+                ),
+              ),
+        )
       const [title, setTitle] = useState('')
       const [bullets, setBullets] = useState('')
       const [extra, setExtra] = useState('')
@@ -2708,7 +2802,8 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pptc-card' },
           h('div', { className: 'pptc-cardhead' }, h('span', { className: 'pptc-cardtitle' }, t('deck.title'))),
-          h('div', { className: 'pptc-muted' }, t('deck.empty')),
+          h('div', { className: 'pptc-muted', style: { marginBottom: 10 } }, t('deck.empty')),
+          importer(t('deck.importHint')),
         )
       }
 

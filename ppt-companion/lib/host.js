@@ -4,7 +4,7 @@ import { FONT_SETS, MEMORY_KINDS, PAGE_PRESETS, Store, STYLES, dataRoot } from '
 import { buildPrompt } from './prompt.js'
 import { generatePptx, MIN_CM, MAX_CM } from './generate.js'
 import { SLIDE_KINDS, normalizeSlides } from './slides.js'
-import { reviseDeck } from './deck.js'
+import { importDeck, reviseDeck } from './deck.js'
 import { analyzeTemplate } from './template.js'
 import { registerRoutes } from './api.js'
 
@@ -45,6 +45,57 @@ function clampCm(value) {
   return Math.min(MAX_CM, Math.max(MIN_CM, Math.round(number * 100) / 100))
 }
 
+
+
+function createImportTool(store, filesDir) {
+  return {
+    name: 'ppt_import',
+    description:
+      '把用户上传的 .pptx 导入为当前作品（只取文字，沿用它的配色字体），之后可以逐页用 ppt_revise 修改，或直接重新生成。',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: '上传的 .pptx 文件名；省略时用最新上传的一个' },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          fileName: { type: 'string' },
+          downloadUrl: { type: 'string' },
+          slideCount: { type: 'number' },
+          message: { type: 'string' },
+        },
+      },
+      render(args, value) {
+        return textBlock(String(value?.message || '已导入作品。'))
+      },
+    },
+    async execute(args) {
+      const entries = await fs.readdir(store.uploadsDir).catch(() => [])
+      const candidates = entries.filter((entry) => /\.pptx$/i.test(entry)).sort()
+      if (!candidates.length) throw new Error('还没有上传 .pptx：先让用户在「设置 → 记忆」上传')
+      const name = String(args?.name || '').trim() || candidates[candidates.length - 1]
+      const { deck, result } = await importDeck(store, filesDir, name)
+      const downloadUrl = `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`
+      const outline = deck.slides
+        .map((slide, index) => `${index + 1}. ${slide.title || '（无标题）'}`)
+        .join('\n')
+      return {
+        fileName: result.fileName,
+        downloadUrl,
+        slideCount: result.slideCount,
+        message: [
+          `已导入《${deck.title}》：${deck.slides.length} 页正文（原文件 ${name}）`,
+          `下载：[${result.fileName}](${downloadUrl})`,
+          `正文页：\n${outline}`,
+          '要继续改就说「第 N 页换成…」，我会用 ppt_revise 局部修改。',
+        ].join('\n'),
+      }
+    },
+  }
+}
 
 function createReviseTool(ctx, store, filesDir) {
   return {
@@ -625,6 +676,7 @@ export function apply(ctx) {
   )
   ctx.effect(() => ctx.tools.register(createGenerateTool(ctx, store, filesDir)))
   ctx.effect(() => ctx.tools.register(createReviseTool(ctx, store, filesDir)))
+  ctx.effect(() => ctx.tools.register(createImportTool(store, filesDir)))
   ctx.effect(() => ctx.tools.register(createProposeTool(store)))
   ctx.effect(() => ctx.tools.register(createRememberTool(store)))
 }

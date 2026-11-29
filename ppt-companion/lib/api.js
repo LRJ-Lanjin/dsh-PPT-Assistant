@@ -3,7 +3,7 @@ import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { buildPrompt } from './prompt.js'
 import { analyzeTemplate } from './template.js'
-import { reviseDeck } from './deck.js'
+import { importDeck, reviseDeck } from './deck.js'
 import { APP_VERSION, UPDATE_SOURCE } from './version.js'
 
 const PREFIX = '/api/ppt-companion'
@@ -275,6 +275,21 @@ export function createHandler(store, filesDir) {
           data: {
             op,
             index,
+            fileName: result.fileName,
+            slideCount: result.slideCount,
+            downloadUrl: `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`,
+            state: store.snapshot(),
+          },
+        })
+        return
+      }
+      if (segments[0] === 'deck' && segments[1] === 'import') {
+        const name = String(body.name || '').trim()
+        if (!name || !/\.pptx$/i.test(name)) throw Object.assign(new Error('请选择一个 .pptx 文件'), { status: 400 })
+        const { result } = await importDeck(store, filesDir, name)
+        sendJson(res, 200, {
+          ok: true,
+          data: {
             fileName: result.fileName,
             slideCount: result.slideCount,
             downloadUrl: `/api/ppt-companion/files/${encodeURIComponent(result.fileName)}`,

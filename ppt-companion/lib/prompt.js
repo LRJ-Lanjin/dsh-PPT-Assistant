@@ -197,6 +197,7 @@ export function buildPrompt(state) {
     lines.push(
       '- 用户说「改第 N 页 / 换掉第 N 页的某条 / 删掉第 N 页 / 加一页…」时，直接调用 ppt_revise，把要改的字段写进 changes，不要重新收集全部内容。',
     )
+    lines.push('- 用户说「把我上传的 PPT 放进来改」时，调用 ppt_import（省略 name 就用最新上传的 .pptx），导入后按上面的作品流程处理。')
   }
 
   return lines.join('\n')

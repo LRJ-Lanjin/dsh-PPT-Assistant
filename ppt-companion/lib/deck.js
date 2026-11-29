@@ -1,4 +1,7 @@
+import fsp from 'node:fs/promises'
+import path from 'node:path'
 import { generatePptx } from './generate.js'
+import { importPptxDeck } from './import.js'
 import { normalizeSlides } from './slides.js'
 
 /** 把一条 changes 合并进原页并重新生成整份文件。 */
@@ -43,4 +46,44 @@ export async function reviseDeck(deck, input, filesDir) {
     filesDir,
   )
   return { slides, result, op, index }
+}
+
+/** 把用户上传的 .pptx 导入成当前作品（同时生成一份可下载的新文件）。 */
+export async function importDeck(store, filesDir, name) {
+  const buffer = await fsp.readFile(path.join(store.uploadsDir, name)).catch(() => null)
+  if (!buffer) throw Object.assign(new Error('文件不存在，先在「记忆」页上传'), { status: 404 })
+  const imported = await importPptxDeck(buffer, name)
+  const result = await generatePptx(
+    {
+      title: imported.title,
+      subtitle: imported.subtitle,
+      author: '',
+      style: 'business',
+      fontSet: 'modern',
+      pageSize: imported.pageSize,
+      theme: imported.theme,
+      slides: imported.slides,
+    },
+    filesDir,
+  )
+  const deck = {
+    title: imported.title,
+    subtitle: imported.subtitle,
+    author: '',
+    style: 'business',
+    fontSet: 'modern',
+    pageSize: imported.pageSize,
+    theme: imported.theme,
+    template: name,
+    slides: imported.slides,
+    fileName: result.fileName,
+    filePath: result.filePath,
+    workspaceFile: '',
+    imported: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    revision: 1,
+  }
+  await store.setDeck(deck)
+  return { deck, result }
 }

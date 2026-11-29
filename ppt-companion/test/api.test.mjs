@@ -299,3 +299,28 @@ test('面板修订会同步工作区副本', async () => {
   const bytes = await fs.readFile(deck.workspaceFile)
   assert.ok(bytes.length > 1000, '工作区应写入新的 pptx')
 })
+
+test('导入自己的 pptx 作为作品', async () => {
+  const { store, handler } = await fixture()
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pptc-import-api-'))
+  const out = await generatePptx(
+    { title: '导入测试', slides: [{ title: '一页', bullets: ['要点：甲'] }] },
+    dir,
+  )
+  const buffer = await fs.readFile(out.filePath)
+  const saved = await store.saveUpload({
+    name: '我的作品.pptx',
+    data: `data:application/octet-stream;base64,${buffer.toString('base64')}`,
+  })
+
+  const res = await call(handler, 'POST', '/api/ppt-companion/deck/import', { name: saved.path.split('/').pop() })
+  assert.equal(res.status, 200)
+  assert.ok(res.json.data.fileName.endsWith('.pptx'))
+  assert.equal(res.json.data.state.deck.imported, true)
+  assert.equal(res.json.data.state.deck.slides.length, 1)
+
+  const missing = await call(handler, 'POST', '/api/ppt-companion/deck/import', { name: 'nope.pptx' })
+  assert.equal(missing.status, 404)
+  const bad = await call(handler, 'POST', '/api/ppt-companion/deck/import', { name: 'x.png' })
+  assert.equal(bad.status, 400)
+})
